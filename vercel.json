@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "mehran/wsgi.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{screenshots/**,media/**,staticfiles/**,*.sqlite3,mehran.png,README.md}"
+    }
+  }
+}

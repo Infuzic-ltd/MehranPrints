@@ -1,0 +1,36 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Statement · {{ c.name }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
+</head>
+<body class="doc-body">
+<div class="doc-bar no-print">
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print / Save as PDF</button>
+  <a class="btn" href="{% url 'customer_ledger' c.pk %}">{% ui 'arrow-left' %} Back to ledger</a>
+</div>
+<div class="a4">
+  <header class="doc-h">
+    <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}{% if profile.phone %}<span>{{ profile.phone }}</span>{% endif %}</div></div>
+    <div class="doc-title"><h1>Statement of account</h1><span class="copy">{% if start %}{{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}{% else %}All transactions{% endif %}</span></div>
+  </header>
+  <div class="doc-parties">
+    <div><small>Customer</small><b>{{ c.name }}</b>{% if c.contact_person %}<span>Attn: {{ c.contact_person }}</span>{% endif %}<span>{{ c.address }}{% if c.address and c.city %}, {% endif %}{{ c.city }}</span></div>
+    <div class="amount-due"><small>Balance as of {{ today|date:"j M Y" }}</small><b>{{ closing|rs }}</b><span>{% if closing > 0 %}due to {{ profile.name }}{% elif closing < 0 %}advance in your favour{% else %}fully settled{% endif %}</span></div>
+  </div>
+  <table class="doc-table">
+    <thead><tr><th>Date</th><th>Details</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th><th style="text-align:right">Balance</th></tr></thead>
+    <tbody>
+      <tr><td>{{ start|date:"j M Y"|default:"" }}</td><td><b>Opening balance</b></td><td></td><td></td><td style="text-align:right"><b>{{ opening|money }}</b></td></tr>
+      {% for r in rows %}<tr><td>{{ r.date|date:"j M Y" }}</td>
+        <td>{% if r.kind == 'invoice' %}Invoice {{ r.obj.invoice_no }}{% if r.obj.po_ref %} · PO {{ r.obj.po_ref }}{% endif %}{% else %}Payment {{ r.obj.receipt_no }} · {{ r.obj.get_method_display }}{% if r.obj.invoice %} · for {{ r.obj.invoice.invoice_no }}{% endif %}{% endif %}</td>
+        <td style="text-align:right">{% if r.debit %}{{ r.debit|money }}{% endif %}</td><td style="text-align:right">{% if r.credit %}{{ r.credit|money }}{% endif %}</td><td style="text-align:right"><b>{{ r.balance|money }}</b></td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><td></td><td><b>Totals / closing balance</b></td><td style="text-align:right"><b>{{ billed|money }}</b></td><td style="text-align:right"><b>{{ paid|money }}</b></td><td style="text-align:right"><b>{{ closing|money }}</b></td></tr></tfoot>
+  </table>
+  {% if bank and closing > 0 %}<div class="doc-bank"><div><h4>Please pay to</h4><dl><dt>Bank</dt><dd>{{ bank.bank_name }}</dd><dt>Account title</dt><dd>{{ bank.account_title }}</dd>{% if bank.iban %}<dt>IBAN</dt><dd class="mono">{{ bank.iban }}</dd>{% elif bank.account_number %}<dt>Account no.</dt><dd>{{ bank.account_number }}</dd>{% endif %}</dl></div>
+    {% if bank.qr_image %}<div class="doc-qr"><img src="{{ bank.qr_image.url }}" alt=""><small>Scan to pay</small></div>{% elif bank.auto_qr %}<div class="doc-qr">{% qr_svg bank.qr_text 3 %}<small>Bank details</small></div>{% endif %}</div>{% endif %}
+  {% if profile.invoice_footer %}<div class="doc-footer">{{ profile.invoice_footer }}</div>{% endif %}
+</div>
+<script src="{% static 'erp/js/app.js' %}"></script>
+</body></html>

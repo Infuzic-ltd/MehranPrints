@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block title %}Reports · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Reports" %}{% endblock %}
+{% block subheading %}Pick a report, then any dates. Every report prints and downloads for Excel.{% endblock %}
+{% block content %}
+<div class="rpt-home">
+  {% for key, label, ur, ic, hint in reports %}<a class="card rpt-card" href="{% url key %}">{% icon ic 64 %}<div><b>{{ label }}</b><span class="urdu">{{ ur }}</span><small>{{ hint }}</small></div>{% ui 'arrow-right' %}</a>{% endfor %}
+</div>
+{% endblock %}

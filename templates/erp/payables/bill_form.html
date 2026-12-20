@@ -1,0 +1,85 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{% if bill.pk %}Edit {{ bill.bill_no }}{% else %}New vendor bill{% endif %} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'bill_list' %}" class="dim" style="font-weight:500">{% bi "Vendor bills" %} /</a> {% if bill.pk %}Edit {{ bill.bill_no }}{% else %}{% bi "New bill" %}{% endif %}{% endblock %}
+{% block subheading %}Tick the deliveries this bill covers, check the rates, add any other charges{% endblock %}
+{% block content %}
+{% if not vendor %}
+<form class="card" style="max-width:640px" method="get">
+  <div class="card-h">{% icon 'stock' 26 %}<h3>{% bi "Which vendor's bill?" %}</h3></div>
+  <select class="combo" name="vendor" data-placeholder="Search vendor…" data-autosubmit>
+    <option value=""></option>
+    {% for v in vendors %}<option value="{{ v.pk }}" data-color="{{ v.color }}" data-initials="{{ v.initials }}" data-sub="{{ v.city }}{% if v.pending %} · {{ v.pending }} deliver{{ v.pending|pluralize:'y,ies' }} not billed{% endif %}">{{ v.name }}</option>{% endfor %}
+  </select>
+  <p class="dim" style="font-size:12.5px;margin:10px 0 0">You'll then see their deliveries that are not billed yet. {% if 'vendor_bills' in can %}<a href="{% url 'vendor_new' %}?back={% url 'bill_new' %}">Add a new vendor</a>{% endif %}</p>
+</form>
+{% else %}
+{% for e in errors %}<div class="msg error" style="margin-bottom:10px">{{ e }}</div>{% endfor %}
+<form method="post" id="billForm" enctype="multipart/form-data">{% csrf_token %}
+<input type="hidden" name="vendor_id" value="{{ vendor.pk }}">
+<div class="grid g-2-1">
+  <div>
+    <section class="card">
+      <div class="card-h">{% icon 'stock' 26 %}<h3>{% bi "Deliveries on this bill" %}</h3><span class="spacer"></span><span class="dim" style="font-size:12px">Rates you enter here also price the stock and job costs</span></div>
+      {% for r in receipts %}
+      <div class="grn-block">
+        <label class="grn-head"><span class="tick"><input type="checkbox" class="pickgrn" id="grn-{{ r.pk }}" name="grn" value="{{ r.pk }}" {% if r.checked %}checked{% endif %}><span></span></span>
+          <div><b>{{ r.grn_no }}</b> · {{ r.date|date:"j M Y" }}{% if r.vendor_challan %} · challan {{ r.vendor_challan }}{% endif %}
+            <small>{{ r.lines.all|length }} item{{ r.lines.all|length|pluralize }}{% if r.received_by %} · received by {{ r.received_by }}{% endif %}</small></div>
+          {% if r.slip_photo %}<a class="dim" href="{{ r.slip_photo.url }}" target="_blank" style="margin-left:auto">{% ui 'photo' %} slip</a>{% endif %}</label>
+        <table class="table inv-lines bill-lines">
+          <tbody>{% for l in r.lines.all %}<tr data-line data-grn="{{ r.pk }}">
+            <td style="width:44px">{% icon l.material.icon 28 %}</td>
+            <td><b>{{ l.material.name }}</b>{% if l.material.urdu %} <span class="urdu ur-sub">{{ l.material.urdu }}</span>{% endif %}</td>
+            <td style="width:130px"><input type="hidden" class="lq" value="{{ l.qty }}"><b>{{ l.qty|qty }}</b> {{ l.material.get_unit_display }}</td>
+            <td style="width:150px"><input class="kin lr" name="rate-{{ l.pk }}" inputmode="decimal" value="{{ l.form_rate }}" placeholder="Rate / {{ l.material.get_unit_display }}"></td>
+            <td class="num la" style="text-align:right;width:130px">–</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% empty %}
+      <div class="empty slim">{% icon 'approved' 44 %}<div>No unbilled deliveries from {{ vendor.name }}.</div><div class="dim" style="font-size:12.5px">For a service or a bill without a delivery, add lines below.</div></div>
+      {% endfor %}
+    </section>
+    <section class="card mt">
+      <div class="card-h">{% icon 'coin' 26 %}<h3>{% bi "Other lines" %}</h3><span class="spacer"></span><span class="dim" style="font-size:12px">Services, transport, labour…</span></div>
+      <div id="extraRows">
+        {% for l in extras %}<div class="xrow" data-line><input type="hidden" name="extra" value="{{ forloop.counter0 }}">
+          <input class="kin" name="extra-{{ forloop.counter0 }}-desc" value="{{ l.description }}" placeholder="Description">
+          <input class="kin lq" name="extra-{{ forloop.counter0 }}-qty" inputmode="decimal" value="{{ l.qty|qty }}">
+          <input class="kin lr" name="extra-{{ forloop.counter0 }}-rate" inputmode="decimal" value="{{ l.rate }}">
+          <span class="num la">–</span><button type="button" class="btn xdel" title="Remove">{% ui 'x' %}</button></div>{% endfor %}
+      </div>
+      <div class="xquick">
+        {% for t in quick_extras %}<button type="button" class="btn" data-extra="{% if t != 'Other charge' %}{{ t }}{% endif %}">{% ui 'plus' %} {{ t }}</button>{% endfor %}
+      </div>
+      <template id="extraTpl"><div class="xrow" data-line><input type="hidden" name="extra" value="__i__">
+        <input class="kin" name="extra-__i__-desc" placeholder="Description"><input class="kin lq" name="extra-__i__-qty" inputmode="decimal" value="1">
+        <input class="kin lr" name="extra-__i__-rate" inputmode="decimal" placeholder="Rate"><span class="num la">–</span>
+        <button type="button" class="btn xdel" title="Remove">{% ui 'x' %}</button></div></template>
+    </section>
+  </div>
+
+  <aside class="card sticky-card">
+    <div class="inv-cust"><span class="avatar" style="background:{{ vendor.color }}">{{ vendor.initials }}</span>
+      <div><b>{{ vendor.name }}</b><small>{{ vendor.city }}{% if vendor.contact_person %} · {{ vendor.contact_person }}{% endif %}</small></div>
+      {% if not bill.pk %}<a class="dim" href="{% url 'bill_new' %}" style="margin-left:auto;font-size:12px">Change</a>{% endif %}</div>
+    <div class="field mt-s"><label for="vb">{% bi "Their bill no." %}</label><input class="kin" id="vb" name="vendor_bill_no" value="{% firstof post.vendor_bill_no bill.vendor_bill_no %}" placeholder="as printed on their bill"></div>
+    <div>
+      <div class="field"><div class="flabel">{% bi "Bill date" %}</div><input type="hidden" name="date" data-datepicker data-max="today" data-required="1" value="{% firstof post.date bill.date|date:'Y-m-d' today|date:'Y-m-d' %}"></div>
+      <div class="field"><div class="flabel">{% bi "Pay by" %}</div><input type="hidden" name="due_date" data-datepicker value="{% firstof post.due_date bill.due_date|date:'Y-m-d' due_default|date:'Y-m-d' %}"></div>
+    </div>
+    <div class="totals inv-totals">
+      <div><span>{% bi "Subtotal" %}</span><b id="tSub">–</b></div>
+      <div><span>{% bi "Discount" %} (Rs)</span><input class="kin" name="discount" id="disc" inputmode="decimal" value="{% firstof post.discount bill.discount '0' %}"></div>
+      <div><span>{% bi "Sales tax" %} %</span><input class="kin" name="tax_rate" id="taxr" inputmode="decimal" value="{% firstof post.tax_rate bill.tax_rate '0' %}"></div>
+      <div><span>{% bi "Tax" %}</span><b id="tTax">–</b></div>
+      <div class="grand"><span>{% bi "Bill total" %}</span><b id="tTotal">–</b></div>
+    </div>
+    <div class="field"><div class="flabel">{% bi "Bill photo" %}</div>{% include "erp/_mediapick.html" with name="photo" label="Add photo of their bill" %}
+      {% if bill.photo %}<a class="dim" style="font-size:12px" href="{{ bill.photo.url }}" target="_blank">Current photo</a>{% endif %}</div>
+    <div class="field"><label for="nt">{% bi "Note" %}</label><input class="kin" id="nt" name="notes" value="{% firstof post.notes bill.notes %}" placeholder="optional"></div>
+    <button class="k-submit" type="submit">{% icon 'approved' 30 %} {% if bill.pk %}Save changes{% else %}Save bill{% endif %} <span class="urdu">محفوظ کریں</span></button>
+  </aside>
+</div>
+</form>
+{% endif %}
+{% endblock %}

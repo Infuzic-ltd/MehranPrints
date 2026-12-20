@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block kiosk %}
+<header class="k-head"><a class="k-back big" href="{% url 'kiosk' %}">{% ui 'arrow-left' %} Home</a><h1>{{ o.job_no }}</h1>{% include "erp/_stagechip.html" %}{% include "erp/kiosk/_userchip.html" %}</header>
+<div class="kform">
+  <div class="card">{% include "erp/kiosk/_jobsummary.html" %}</div>
+  <div class="card">
+    <div class="field"><div class="flabel">What do you want to do? <span class="urdu">آپ کیا کرنا چاہتے ہیں؟</span></div></div>
+    <div class="choices wide">
+      {% for a in acts %}<a class="choice" href="{% url 'kiosk_form' a.key o.pk %}"><span>{% icon a.icon 52 %}{{ a.label }}<small class="urdu" style="font-size:14px">{{ a.urdu }}</small></span></a>
+      {% empty %}<div class="empty">{% icon 'done' 80 %}<div>This job is complete.</div></div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

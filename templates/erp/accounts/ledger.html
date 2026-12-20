@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Cash & bank ledger · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'accounts' %}" class="dim" style="font-weight:500">{% bi "Accounts" %} /</a> {% if account %}{{ account.name }}{% else %}{% bi "Cash & bank ledger" %}{% endif %}{% endblock %}
+{% block subheading %}Every rupee in and out{% if start %} · {{ start|date:"j M" }} – {{ end|date:"j M Y" }}{% endif %}{% endblock %}
+{% block content %}
+<div class="acc-cards">
+  <a class="acc-card {% if not account %}on{% endif %}" href="?period={{ period }}">{% icon 'balance-scale' 34 %}<div><small>{% bi "All accounts" %}</small><b class="money">{{ balances|length }} active</b></div></a>
+  {% for a, bal in balances %}<a class="acc-card {% if account == a %}on{% endif %}" href="?period={{ period }}&account={{ a.pk }}" style="--c:{{ a.color }}">{% icon a.icon 34 %}<div><small>{{ a.name }}</small><b class="money {% if bal < 0 %}neg{% endif %}">{{ bal|rs }}</b></div></a>{% endfor %}
+</div>
+<div class="acc-actions">
+  {% include "erp/accounts/_period.html" %}
+  {% if account %}<span class="dim" style="font-size:12px">{{ account.get_kind_display }}{% if account.iban %} · {{ account.iban }}{% endif %}</span>{% endif %}
+  <details class="void-box" style="margin-left:auto"><summary class="btn">{% ui 'arrows-exchange' %} {% bi "Move money between accounts" %}</summary>
+    <form method="post" action="{% url 'transfer_new' %}" class="card transfer-form">{% csrf_token %}
+      <input type="hidden" name="back" value="{{ request.get_full_path }}">
+      <div class="grid g-1-1" style="gap:10px">
+        <div class="field"><label>{% bi "From" %}</label><select class="kin" name="from_account">{% for a, b in balances %}<option value="{{ a.pk }}" {% if a.kind == 'cash' %}selected{% endif %}>{{ a.name }} ({{ b|rs:0 }})</option>{% endfor %}</select></div>
+        <div class="field"><label>{% bi "To" %}</label><select class="kin" name="to_account">{% for a, b in balances %}<option value="{{ a.pk }}" {% if a.kind == 'bank' and forloop.counter == 2 %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div></div>
+      <div class="grid g-1-1" style="gap:10px">
+        <div class="field"><label>{% bi "Amount (Rs)" %}</label><input class="kin" name="amount" inputmode="decimal" required></div>
+        <div class="field"><div class="flabel">{% bi "Date" %}</div><input type="hidden" name="date" data-datepicker data-max="today" data-required="1" value="{{ today|date:'Y-m-d' }}"></div></div>
+      <div class="field"><label>{% bi "Note" %}</label><input class="kin" name="note" placeholder="e.g. Cash deposited, slip #4471"></div>
+      <div class="field"><div class="flabel">{% bi "Done by" %}</div>{% include "erp/_combo_member.html" with name="done_by" selected=me %}</div>
+      <button class="btn primary wide">{% bi "Save transfer" %}</button>
+    </form></details>
+</div>
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--slate)"><span class="label">Opening{% if start %} {{ start|date:"j M" }}{% endif %}</span><span class="value money sm">{{ opening|rs }}</span></div>
+  <div class="card kpi" style="--tone:var(--green)"><span class="label">{% bi "Money in" %}</span><span class="value money sm in">+{{ total_in|rs }}</span></div>
+  <div class="card kpi" style="--tone:var(--orange)"><span class="label">{% bi "Money out" %}</span><span class="value money sm out">−{{ total_out|rs }}</span></div>
+  <div class="card kpi" style="--tone:var(--blue)"><span class="label">Closing{% if end %} {{ end|date:"j M" }}{% endif %}</span><span class="value money sm">{{ closing|rs }}</span></div>
+</section>
+<section class="card mt" style="padding:6px 8px">
+  <table class="table ledger">
+    <thead><tr><th>{% bi "Date" %}</th><th>{% bi "No." %}</th><th>{% bi "Details" %}</th>{% if not account %}<th>{% bi "Account" %}</th>{% endif %}<th style="text-align:right">{% bi "In" %}</th><th style="text-align:right">{% bi "Out" %}</th><th style="text-align:right">{% bi "Balance" %}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr class="k-{{ r.kind }}" {% if r.url %}onclick="location.href='{{ r.url }}'" style="cursor:pointer"{% endif %}>
+      <td style="white-space:nowrap">{{ r.date|date:"j M Y" }}</td>
+      <td class="dim" style="font-size:12px">{{ r.no }}</td>
+      <td><div style="display:flex;gap:10px;align-items:center">{% if r.kind == 'in' %}{% icon 'dollar-banknote' 24 %}{% elif r.kind == 'transfer' %}{% icon 'bank' 24 %}{% else %}{% icon r.icon 24 %}{% endif %}
+        <div><b>{{ r.text }}</b>{% if r.sub %}<div class="dim" style="font-size:12px">{{ r.sub }}</div>{% endif %}{% if r.internal %}<div class="dim" style="font-size:11px">internal – no change to the total</div>{% endif %}</div>{% if r.receipt %}<a href="{{ r.receipt.url }}" target="_blank" onclick="event.stopPropagation()" title="Receipt">{% ui 'photo' %}</a>{% endif %}</div></td>
+      {% if not account %}<td class="dim">{{ r.account }}</td>{% endif %}
+      <td class="num in" style="text-align:right">{% if r.in %}{{ r.in|money }}{% endif %}</td>
+      <td class="num out" style="text-align:right">{% if r.out %}{{ r.out|money }}{% endif %}</td>
+      <td class="num" style="text-align:right"><b>{{ r.balance|money }}</b></td>
+    </tr>
+    {% empty %}<tr><td colspan="7"><div class="empty slim"><div class="dim">{% bi "No money moved in this period." %}</div></div></td></tr>{% endfor %}
+    <tr class="opening"><td>{{ start|date:"j M Y"|default:"" }}</td><td></td><td><b>{% bi "Opening balance" %}</b></td>{% if not account %}<td></td>{% endif %}<td></td><td></td><td class="num" style="text-align:right"><b>{{ opening|money }}</b></td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

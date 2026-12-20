@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block heading %}{% bi "Machine Floor" %}{% endblock %}
+{% block subheading %}Live status · today's output against the daily target{% endblock %}
+{% block content %}
+<div class="legend-inline"><span class="status running">{% bi "Running" %}</span><span class="status setup">{% bi "Setup / Changeover" %}</span><span class="status idle">{% bi "Idle" %}</span><span class="status maintenance">{% bi "Maintenance" %}</span></div>
+{% for g in groups %}
+<div class="group-h">{% bi g.label %} <span class="badge">{{ g.machines|length }}</span></div>
+<div class="floor">
+  {% for m in g.machines %}
+  <div class="card mcard {{ m.status }}" style="--c:{% if m.status == 'running' %}var(--green){% elif m.status == 'setup' %}var(--amber){% elif m.status == 'maintenance' %}var(--red){% else %}var(--slate){% endif %}">
+    <div class="head">
+      <div class="ring" style="--p:{{ m.target_pct }};--c:{% if m.status == 'running' %}var(--green){% elif m.status == 'setup' %}var(--amber){% elif m.status == 'maintenance' %}var(--red){% else %}var(--slate){% endif %}"><span>{{ m.target_pct }}%</span></div>
+      <div style="flex:1;min-width:0"><h3>{{ m.name }}</h3><div class="spec">{{ m.model_name }}{% if m.spec %} · {{ m.spec }}{% endif %}</div>
+        <div style="margin-top:6px"><span class="status {{ m.status }}">{{ m.get_status_display }}</span> <span class="dim" style="font-size:11px">since {{ m.status_since|time:"H:i" }}</span></div></div>
+    </div>
+    {% if m.kind == 'screen' %}<div class="heads" title="Print heads">{% for i in "123456789012"|make_list %}<i></i>{% endfor %}</div>{% endif %}
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:10px"><span class="muted">{% bi "Today" %}</span><b class="num">{{ m.output_today|intcomma }} / {{ m.target_per_shift|intcomma }} pcs</b></div>
+    {% if m.current_order %}<a class="job" href="{% url 'order_detail' m.current_order.pk %}">{% include "erp/_art.html" with o=m.current_order %}<div style="min-width:0"><b style="font-size:13px">{{ m.current_order.design_name }}</b><div class="dim" style="font-size:11.5px">{{ m.current_order.job_no }} · {{ m.current_order.customer.name }}</div></div></a>
+    {% else %}<div class="job dim">{% icon 'waiting' 28 %} {% bi "No job loaded" %}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

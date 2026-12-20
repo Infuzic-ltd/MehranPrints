@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Deliveries received · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'store' %}" class="dim" style="font-weight:500">{% bi "Store" %} /</a> {% bi "Deliveries received" %}{% endblock %}
+{% block subheading %}Every goods received note (GRN) · which are billed and which are not{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'store_receive' in can %}<a class="btn primary" href="{% url 'kiosk_receive' %}?back={{ request.path|urlencode }}">{% ui 'truck' %} {% bi "Receive material" %}</a>{% endif %}
+  <div class="filters" style="margin:0"><a href="?period={{ period }}{% if vendor %}&vendor={{ vendor.pk }}{% endif %}" class="{% if not show %}on{% endif %}">{% bi "All" %}</a><a href="?period={{ period }}&show=unbilled{% if vendor %}&vendor={{ vendor.pk }}{% endif %}" class="{% if show == 'unbilled' %}on{% endif %}">{% bi "Not billed yet" %}</a></div>
+  {% include "erp/accounts/_period.html" %}
+  <form class="search" style="margin-left:auto">{% ui 'search' %}<input type="hidden" name="period" value="{{ period }}"><input name="q" value="{{ q }}" placeholder="GRN, vendor, challan, material…"></form>
+</div>
+{% if vendor %}<div class="msg info" style="margin-bottom:14px">Showing deliveries from <b>{{ vendor.name }}</b> · <a href="?period={{ period }}">all vendors</a></div>{% endif %}
+<div class="card" style="padding:6px 8px">
+<table class="table">
+  <thead><tr><th>{% bi "GRN" %}</th><th>{% bi "Date" %}</th><th>{% bi "Vendor" %}</th><th>{% bi "Items" %}</th><th>{% bi "Received by" %}</th>{% if money %}<th style="text-align:right">{% bi "Value" %}</th>{% endif %}<th>{% bi "Bill" %}</th></tr></thead>
+  <tbody>{% for r in receipts %}<tr onclick="location.href='{% url 'grn_detail' r.pk %}'" style="cursor:pointer">
+    <td class="job">{{ r.grn_no }}{% if r.vendor_challan %}<div class="dim" style="font-size:11px;font-weight:500">challan {{ r.vendor_challan }}</div>{% endif %}</td>
+    <td>{{ r.date|date:"j M Y" }}</td>
+    <td><a href="?vendor={{ r.vendor.pk }}&period={{ period }}" onclick="event.stopPropagation()">{{ r.vendor.name }}</a></td>
+    <td style="font-size:12.5px">{% for l in r.lines.all %}{{ l.qty|qty }} {{ l.material.get_unit_display }} {{ l.material.name }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    <td class="dim">{{ r.received_by|default:"–" }}</td>
+    {% if money %}<td class="num" style="text-align:right">{% if r.total %}{{ r.total|money }}{% else %}<span class="dim">rate pending</span>{% endif %}</td>{% endif %}
+    <td>{% if r.billed_to %}<a class="chip inv-paid" href="{% url 'bill_detail' r.billed_to.pk %}" onclick="event.stopPropagation()">{{ r.billed_to.bill_no }}</a>{% else %}<span class="chip inv-unpaid">not billed</span>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="7"><div class="empty">{% icon 'truck' 80 %}<div>No deliveries in this period.</div></div></td></tr>{% endfor %}</tbody>
+  {% if money and receipts %}<tfoot><tr><td colspan="5"><b>{% bi "Total" %}</b></td><td class="num" style="text-align:right"><b>{{ total|money }}</b></td><td></td></tr></tfoot>{% endif %}
+</table>
+</div>
+{% endblock %}

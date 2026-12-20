@@ -1,0 +1,7 @@
+{% load erp_extras %}<header class="k-head">
+  <a class="k-back big" href="{{ back|default:'/kiosk/' }}">{% ui 'arrow-left' %} Back</a>
+  {% icon a.icon 64 %}
+  <div><h1>{{ a.label }}</h1><div class="urdu">{{ a.urdu }}</div></div>
+  <div class="k-steps"><span class="{% if step == 1 %}on{% endif %}">1 · Pick job</span><span class="{% if step == 2 %}on{% endif %}">2 · Fill in</span><span>3 · Done ✓</span></div>
+  {% include "erp/kiosk/_userchip.html" %}
+</header>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ inv.number }} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'invoice_list' %}" class="dim" style="font-weight:500">{% bi "Invoices" %} /</a> {{ inv.number }} {% include "erp/accounts/_state.html" with i=inv %}{% endblock %}
+{% block subheading %}{{ inv.customer.name }} · {{ inv.date|date:"j M Y" }}{% if inv.due_date and inv.status == 'issued' %} · due {{ inv.due_date|date:"j M Y" }}{% endif %}{% if inv.created_by %} · made by {{ inv.created_by }}{% endif %}{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  <a class="btn primary" href="{% url 'invoice_print' inv.pk %}">{% ui 'printer' %} {% if inv.status == 'draft' %}{% bi "Preview" %}{% else %}{% bi "Print / PDF" %}{% endif %}</a>
+  {% if wa_link %}<a class="wa" target="_blank" rel="noopener" href="{{ wa_link }}">{% ui 'brand-whatsapp' %} {% bi "Send on WhatsApp" %}</a>{% endif %}
+  {% if 'invoices' in can %}
+    {% if inv.status == 'draft' %}
+      <a class="btn" href="{% url 'invoice_edit' inv.pk %}">{% ui 'edit' %} {% bi "Edit draft" %}</a>
+      <form method="post">{% csrf_token %}<button class="btn green" name="action" value="issue">{% ui 'circle-check' %} {% bi "Issue invoice" %}</button></form>
+      <form method="post" onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn" name="action" value="delete">{% ui 'trash' %} {% bi "Delete draft" %}</button></form>
+    {% elif inv.status == 'issued' and not payments %}
+      <a class="btn" href="{% url 'invoice_edit' inv.pk %}">{% ui 'edit' %} {% bi "Edit" %}</a>
+      <details class="void-box"><summary class="btn">{% ui 'x' %} {% bi "Void…" %}</summary>
+        <form method="post" class="card">{% csrf_token %}<input class="kin" name="reason" placeholder="Why? e.g. wrong rate, re-issued as …" required><button class="btn" name="action" value="void">{% bi "Void this invoice" %}</button></form></details>
+    {% endif %}
+  {% endif %}
+  <a class="btn" style="margin-left:auto" href="{% url 'customer_ledger' inv.customer.pk %}">{% ui 'book' %} {{ inv.customer.name }} ledger</a>
+</div>
+{% if inv.status == 'void' %}<div class="msg error" style="margin-bottom:14px">This invoice is void: {{ inv.void_reason }}</div>{% endif %}
+<div class="grid g-2-1">
+  <div>
+    <section class="card">
+      <div class="card-h">{% icon 'receipt' 26 %}<h3>{% bi "What we billed" %}</h3>{% if inv.po_ref %}<span class="spacer"></span><span class="dim">PO {{ inv.po_ref }}</span>{% endif %}</div>
+      <table class="table">
+        <thead><tr><th>#</th><th>{% bi "Description" %}</th><th style="text-align:right">{% bi "Pieces" %}</th><th style="text-align:right">{% bi "Rate" %}</th><th style="text-align:right">{% bi "Amount" %}</th></tr></thead>
+        <tbody>{% for l in inv.lines.all %}<tr><td class="dim">{{ forloop.counter }}</td>
+          <td><b>{{ l.description }}</b>{% if l.detail %}<div class="dim" style="font-size:12px">{{ l.detail }}</div>{% endif %}{% if l.order %}<a class="dim" style="font-size:12px" href="{% url 'order_detail' l.order.pk %}">open job →</a>{% endif %}</td>
+          <td class="num" style="text-align:right">{{ l.qty|intcomma }}</td><td class="num" style="text-align:right">{{ l.rate|money }}</td><td class="num" style="text-align:right"><b>{{ l.amount|money }}</b></td></tr>{% endfor %}</tbody>
+      </table>
+      <div class="totals">
+        <div><span>{% bi "Subtotal" %}</span><b>{{ inv.subtotal|rs }}</b></div>
+        {% if inv.discount %}<div><span>{% bi "Discount" %}</span><b>−{{ inv.discount|rs }}</b></div>{% endif %}
+        {% if inv.tax_rate %}<div><span>Sales tax {{ inv.tax_rate|floatformat:"-2" }}%</span><b>{{ inv.tax|rs }}</b></div>{% endif %}
+        <div class="grand"><span>{% bi "Invoice total" %}</span><b>{{ inv.total|rs }}</b></div>
+      </div>
+    </section>
+    <section class="card mt">
+      <div class="card-h">{% icon 'dollar-banknote' 26 %}<h3>{% bi "Payments" %}</h3><span class="spacer"></span>
+        {% if inv.status == 'issued' %}<div class="pay-meter"><span><i style="width:{{ inv.paid|pct:inv.total }}%"></i></span><small>{{ inv.paid|pct:inv.total }}% paid</small></div>{% endif %}</div>
+      {% for p in payments %}<a class="line-row" href="{% url 'payment_receipt' p.pk %}">{% icon p.account.icon 30 %}
+        <div><b>{{ p.receipt_no }}</b> · {{ p.date|date:"j M Y" }}<small>{{ p.get_method_display }} → {{ p.account }}{% if p.reference %} · {{ p.reference }}{% endif %}{% if p.member %} · received by {{ p.member }}{% endif %}</small></div>
+        <span class="money in">+{{ p.amount|rs }}</span><span class="dim">Receipt →</span></a>
+      {% empty %}<div class="empty slim"><div class="dim">{% bi "No payments yet." %}</div></div>{% endfor %}
+      {% if inv.status == 'issued' %}<div class="totals" style="margin-top:10px">
+        <div><span>{% bi "Paid so far" %}</span><b class="in">{{ inv.paid|rs }}</b></div>
+        <div class="grand"><span>{% bi "Balance due" %}</span><b>{{ inv.balance|rs }}</b></div></div>{% endif %}
+    </section>
+  </div>
+  <aside>
+    {% if pay_ctx and 'payments' in can %}
+    <form class="card sticky-card" method="post" action="{% url 'payment_new' %}" data-payform>{% csrf_token %}
+      <input type="hidden" name="back" value="{{ request.path }}">
+      <div class="card-h">{% icon 'dollar-banknote' 26 %}<h3>{% bi "Receive payment" %}</h3><span class="spacer"></span><span class="dim">full or part</span></div>
+      {% with customer=pay_ctx.customer invoice=inv open_invoices=pay_ctx.open_invoices accounts=pay_ctx.accounts methods=pay_ctx.methods team=pay_ctx.team today=pay_ctx.today %}{% include "erp/accounts/_payfields.html" %}{% endwith %}
+    </form>
+    {% elif inv.status == 'issued' and inv.balance <= 0 %}
+    <div class="card paid-card">{% icon 'approved' 64 %}<h3>{% bi "Fully paid" %}</h3><p class="dim">{{ inv.total|rs }} received in {{ payments|length }} payment{{ payments|length|pluralize }}.</p></div>
+    {% elif inv.status == 'draft' %}
+    <div class="card paid-card">{% icon 'clipboard' 56 %}<h3>{% bi "Draft" %}</h3><p class="dim">Issue the invoice to give it a number and start taking payments.</p></div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

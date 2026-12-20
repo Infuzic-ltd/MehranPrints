@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block title %}{% if v.pk %}{{ v.name }}{% else %}New vendor{% endif %} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'vendor_list' %}" class="dim" style="font-weight:500">{% bi "Vendors" %} /</a> {% if v.pk %}{{ v.name }}{% else %}{% bi "Add vendor" %}{% endif %}{% endblock %}
+{% block subheading %}Who we buy from · how many days we get to pay{% endblock %}
+{% block content %}
+{% for e in errors %}<div class="msg error" style="margin-bottom:10px">{{ e }}</div>{% endfor %}
+<form method="post" class="card" style="max-width:820px">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ back }}">
+  <div class="field"><label for="nm">{% bi "Vendor name" %}</label><input class="kin" id="nm" name="name" value="{{ v.name }}" required placeholder="e.g. Rex Inks"></div>
+  <div class="grid g-1-1" style="gap:12px">
+    <div class="field"><label for="cp">{% bi "Contact person" %}</label><input class="kin" id="cp" name="contact_person" value="{{ v.contact_person }}"></div>
+    <div class="field"><label for="ph">{% bi "Phone" %}</label><input class="kin" id="ph" name="phone" value="{{ v.phone }}" inputmode="tel"></div>
+    <div class="field"><label for="wa">{% bi "WhatsApp" %}</label><input class="kin" id="wa" name="whatsapp" value="{{ v.whatsapp }}" inputmode="tel" placeholder="923001234567"></div>
+    <div class="field"><label for="ct">{% bi "City" %}</label><input class="kin" id="ct" name="city" value="{{ v.city }}"></div>
+  </div>
+  <div class="field"><label for="ad">{% bi "Address" %}</label><input class="kin" id="ad" name="address" value="{{ v.address }}"></div>
+  <div class="grid g-1-1" style="gap:12px">
+    <div class="field"><label for="nt">NTN</label><input class="kin" id="nt" name="ntn" value="{{ v.ntn }}"></div>
+    <div class="field"><label for="pd">{% bi "Pay within (days)" %}</label><input class="kin" id="pd" name="payment_days" inputmode="numeric" value="{{ v.payment_days }}"></div>
+    <div class="field"><label for="ob">{% bi "Opening balance (we owe)" %}</label><input class="kin" id="ob" name="opening_balance" inputmode="decimal" value="{{ v.opening_balance }}"><div class="dim" style="font-size:12px;margin-top:4px">What we owed them before using this system. Minus = advance with them.</div></div>
+    <div class="field"><div class="flabel">{% bi "Colour" %}</div><div class="swatch-row">{% for c in colors %}<label><input type="radio" name="color" value="{{ c }}" {% if v.color == c %}checked{% endif %}><span style="background:{{ c }}"></span></label>{% endfor %}</div></div>
+  </div>
+  <div class="field"><label for="no">{% bi "Notes" %}</label><textarea class="kin" id="no" name="notes" rows="2">{{ v.notes }}</textarea></div>
+  <label class="toggle-big"><input type="checkbox" name="active" value="1" {% if v.active or not v.pk %}checked{% endif %}> {% bi "Active (shows in lists)" %}</label>
+  <button class="k-submit" type="submit">{% icon 'approved' 30 %} {% bi "Save vendor" %}</button>
+</form>
+{% endblock %}

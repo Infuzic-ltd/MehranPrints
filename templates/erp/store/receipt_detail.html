@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ r.grn_no }} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'grn_list' %}" class="dim" style="font-weight:500">{% bi "Deliveries received" %} /</a> {{ r.grn_no }}{% endblock %}
+{% block subheading %}{{ r.vendor.name }} · {{ r.date|date:"j M Y" }}{% if r.vendor_challan %} · their challan {{ r.vendor_challan }}{% endif %}{% if r.received_by %} · received by {{ r.received_by }}{% endif %}{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  <a class="btn primary" href="{% url 'grn_print' r.pk %}?back={{ request.path|urlencode }}">{% ui 'printer' %} {% bi "Print GRN" %}</a>
+  {% if bill %}<a class="btn" href="{% url 'bill_detail' bill.pk %}">{% ui 'file-invoice' %} Bill {{ bill.bill_no }}</a>
+  {% elif 'vendor_bills' in can %}<a class="btn green" href="{% url 'bill_new' %}?vendor={{ r.vendor.pk }}">{% ui 'file-invoice' %} {% bi "Make the bill" %}</a>{% endif %}
+  <a class="btn" href="{% url 'vendor_ledger' r.vendor.pk %}">{% ui 'book' %} {{ r.vendor.name }}</a>
+  {% if me.is_admin and not bill %}<form method="post" style="margin-left:auto" onsubmit="return confirm('Delete this delivery? Its stock will be removed.')">{% csrf_token %}<button class="btn" name="action" value="delete">{% ui 'trash' %} Delete</button></form>{% endif %}
+</div>
+<div class="grid g-2-1">
+  <section class="card">
+    <div class="card-h">{% icon 'stock' 26 %}<h3>{% bi "What came in" %}</h3><span class="spacer"></span>{% if bill %}<span class="chip inv-paid">billed · {{ bill.bill_no }}</span>{% else %}<span class="chip inv-unpaid">not billed yet</span>{% endif %}</div>
+    <table class="table">
+      <thead><tr><th>#</th><th>{% bi "Material" %}</th><th style="text-align:right">{% bi "Quantity" %}</th>{% if money %}<th style="text-align:right">{% bi "Rate" %}</th><th style="text-align:right">{% bi "Amount" %}</th>{% endif %}</tr></thead>
+      <tbody>{% for l in r.lines.all %}<tr><td class="dim">{{ forloop.counter }}</td>
+        <td>{% icon l.material.icon 24 %} <a href="{% url 'material_card' l.material.pk %}"><b>{{ l.material.name }}</b></a>{% if l.material.urdu %} <span class="urdu ur-sub">{{ l.material.urdu }}</span>{% endif %}</td>
+        <td class="num" style="text-align:right"><b>{{ l.qty|qty }}</b> {{ l.material.get_unit_display }}</td>
+        {% if money %}<td class="num" style="text-align:right">{% if l.rate %}{{ l.rate|money }}{% else %}<span class="dim">pending</span>{% endif %}</td><td class="num" style="text-align:right">{% if l.rate %}{{ l.amount|money }}{% else %}–{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
+      {% if money %}<tfoot><tr><td></td><td><b>{% bi "Total" %}</b></td><td></td><td></td><td class="num" style="text-align:right"><b>{{ r.total|money }}</b></td></tr></tfoot>{% endif %}
+    </table>
+    {% if r.notes %}<p class="dim" style="margin:10px 0 0">{{ r.notes }}</p>{% endif %}
+    {% if money and r.unpriced %}<div class="msg info" style="margin-top:12px">Some rates are not known yet. They fill in when the vendor's bill is entered, and any job costs waiting on them update too.</div>{% endif %}
+  </section>
+  <aside class="card">
+    <div class="card-h">{% icon 'camera' 24 %}<h3>{% bi "Delivery slip" %}</h3></div>
+    {% if r.slip_photo %}<a href="{{ r.slip_photo.url }}" target="_blank"><img class="slip-photo" src="{{ r.slip_photo.url }}" alt="Delivery slip"></a>{% else %}<div class="dim">No photo attached.</div>{% endif %}
+    <div class="dim" style="font-size:12px;margin-top:10px">Entered by {{ r.entered_by|default:"–" }} · {{ r.created_at|date:"j M Y, g:i A" }}</div>
+  </aside>
+</div>
+{% endblock %}

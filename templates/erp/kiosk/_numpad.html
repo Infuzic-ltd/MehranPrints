@@ -1,0 +1,6 @@
+{% load erp_extras %}<div class="numpad" data-for="{{ target }}"{% if decimal %} data-decimal{% endif %}>
+  {% for k in "123456789"|make_list %}<button type="button" data-k="{{ k }}">{{ k }}</button>{% endfor %}
+  {% if decimal %}<button type="button" data-k=".">.</button>{% else %}<button type="button" data-k="clear" class="quick">Clear</button>{% endif %}<button type="button" data-k="0">0</button><button type="button" data-k="back" class="quick">⌫</button>
+  {% if quick %}{% for q in quick|split %}<button type="button" data-k="+{{ q }}" class="quick">+{{ q }}</button>{% endfor %}{% endif %}
+  {% if decimal %}<button type="button" data-k="clear" class="quick">Clear</button>{% endif %}
+</div>

@@ -1,0 +1,100 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{% if inv.pk %}Edit {{ inv.number }}{% else %}New invoice{% endif %} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'invoice_list' %}" class="dim" style="font-weight:500">{% bi "Invoices" %} /</a> {% if inv.pk %}Edit {{ inv.number }}{% else %}{% bi "New invoice" %}{% endif %}{% endblock %}
+{% block subheading %}{% if customer %}Tick the jobs to bill, check pieces and rates, add any extra charges{% else %}Who are we billing?{% endif %}{% endblock %}
+{% block content %}
+{% if not customer %}
+<form class="card" style="max-width:640px" method="get">
+  <div class="card-h">{% icon 'exporter' 26 %}<h3>{% bi "Choose the customer" %}</h3></div>
+  <select class="combo" name="customer" data-placeholder="Search customer by name or city…" data-autosubmit>
+    <option value=""></option>
+    {% for x in customers %}<option value="{{ x.pk }}" data-color="{{ x.color }}" data-initials="{{ x.initials }}" data-sub="{{ x.city }}{% if x.contact_person %} · {{ x.contact_person }}{% endif %}">{{ x.name }}</option>{% endfor %}
+  </select>
+  <p class="dim" style="font-size:12.5px;margin:10px 0 0">You'll then see their jobs that still need billing.</p>
+</form>
+{% else %}
+{% for e in errors %}<div class="msg error" style="margin-bottom:10px">{{ e }}</div>{% endfor %}
+<form method="post" id="invForm">{% csrf_token %}
+<input type="hidden" name="customer_id" value="{{ customer.pk }}">
+<div class="grid g-2-1">
+  <div>
+    <section class="card">
+      <div class="card-h">{% icon 'clipboard' 26 %}<h3>{% bi "Jobs to bill" %}</h3><span class="spacer"></span><span class="dim" style="font-size:12px">Pieces default to what was delivered and not billed yet</span></div>
+      {% if jobs %}
+      <table class="table inv-lines">
+        <thead><tr><th style="width:36px"></th><th>{% bi "Job" %}</th><th style="width:110px">{% bi "Pieces" %}</th><th style="width:140px">{% bi "Rate / pc (Rs)" %}</th><th style="text-align:right;width:130px">{% bi "Amount" %}</th></tr></thead>
+        <tbody>
+        {% for j in jobs %}{% with o=j.o %}
+        <tr data-line>
+          <td><label class="tick"><input type="checkbox" class="pick" name="job" value="{{ o.pk }}" {% if j.checked or preselect == o.pk %}checked{% endif %}><span></span></label></td>
+          <td><div style="display:flex;gap:10px;align-items:center">{% if o.artwork %}<img class="ref-thumb sm" src="{{ o.artwork.url }}" alt="">{% else %}<span class="ref-thumb sm none">{% icon o.product_type.icon 26 %}</span>{% endif %}
+            <div><b>{{ o.job_no }}</b> · {{ o.design_name }} {% include "erp/_stagechip.html" %}
+            <div class="dim" style="font-size:12px">{{ o.product_type }} · {{ o.technique }} · ordered {{ o.quantity|intcomma }} · delivered {{ j.delivered|intcomma }}{% if j.billed %} · <b style="color:var(--amber)">already billed {{ j.billed|intcomma }}</b>{% endif %}{% if o.style_ref %} · PO {{ o.style_ref }}{% endif %}</div></div></div></td>
+          <td><input class="kin lq" name="qty-{{ o.pk }}" inputmode="numeric" value="{{ j.qty }}"></td>
+          <td><input class="kin lr" name="rate-{{ o.pk }}" inputmode="decimal" value="{{ j.rate|default_if_none:'' }}" placeholder="0.00">{% if j.rate_from %}<div class="dim" style="font-size:11px;margin-top:3px">from {{ j.rate_from }}</div>{% endif %}</td>
+          <td class="num la" style="text-align:right">–</td>
+        </tr>{% endwith %}
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty slim">{% icon 'approved' 44 %}<div>All of {{ customer.name }}'s jobs are already billed.</div><div class="dim" style="font-size:12.5px">You can still bill extra charges below.</div></div>
+      {% endif %}
+    </section>
+    <section class="card mt">
+      <div class="card-h">{% icon 'coin' 26 %}<h3>{% bi "Extra charges" %}</h3></div>
+      <div id="extraRows">
+        {% for l in extras %}<div class="xrow" data-line><input type="hidden" name="extra" value="{{ forloop.counter0 }}">
+          <input class="kin" name="extra-{{ forloop.counter0 }}-desc" value="{{ l.description }}" placeholder="Description">
+          <input class="kin lq" name="extra-{{ forloop.counter0 }}-qty" inputmode="numeric" value="{{ l.qty }}">
+          <input class="kin lr" name="extra-{{ forloop.counter0 }}-rate" inputmode="decimal" value="{{ l.rate }}">
+          <span class="num la">–</span><button type="button" class="btn xdel" title="Remove">{% ui 'x' %}</button></div>{% endfor %}
+      </div>
+      <div class="xquick">
+        {% for t in "Screen / setup charges,Sample charges,Transport / delivery,Strike-off charges"|split %}<button type="button" class="btn" data-extra="{{ t }}">{% ui 'plus' %} {% bi t %}</button>{% endfor %}
+        <button type="button" class="btn" data-extra="">{% ui 'plus' %} {% bi "Other charge" %}</button>
+      </div>
+      <template id="extraTpl"><div class="xrow" data-line><input type="hidden" name="extra" value="__i__">
+        <input class="kin" name="extra-__i__-desc" placeholder="Description"><input class="kin lq" name="extra-__i__-qty" inputmode="numeric" value="1">
+        <input class="kin lr" name="extra-__i__-rate" inputmode="decimal" placeholder="Rate"><span class="num la">–</span>
+        <button type="button" class="btn xdel" title="Remove">{% ui 'x' %}</button></div></template>
+    </section>
+  </div>
+
+  <aside class="card sticky-card">
+    <div class="inv-cust"><span class="avatar" style="background:{{ customer.color }}">{{ customer.initials }}</span>
+      <div><b>{{ customer.name }}</b><small>{{ customer.city }}{% if customer.contact_person %} · {{ customer.contact_person }}{% endif %}</small></div>
+      {% if not inv.pk %}<a class="dim" href="{% url 'invoice_new' %}" style="margin-left:auto;font-size:12px">{% bi "Change" %}</a>{% endif %}</div>
+    {% if balance %}<div class="msg info" style="margin:10px 0 4px">Current balance: <b>{{ balance|rs }}</b>{% if balance < 0 %} (advance){% endif %} · <a href="{% url 'customer_ledger' customer.pk %}">ledger</a></div>{% endif %}
+    <div class="grid g-1-1" style="gap:10px">
+      <div class="field"><div class="flabel">{% bi "Invoice date" %}</div><input type="hidden" name="date" data-datepicker data-required="1" value="{{ inv.date|date:'Y-m-d' }}"></div>
+      <div class="field"><div class="flabel">{% bi "Due date" %}</div><input type="hidden" name="due_date" data-datepicker value="{% if inv.due_date %}{{ inv.due_date|date:'Y-m-d' }}{% else %}{{ due_default|date:'Y-m-d' }}{% endif %}"></div>
+    </div>
+    <div class="field"><label for="po">{% bi "Customer PO / reference" %}</label><input class="kin" id="po" name="po_ref" value="{{ inv.po_ref }}" placeholder="optional"></div>
+    <div class="field"><div class="flabel">{% bi "Bank details on the invoice" %}</div>
+      {% if banks %}<div class="choices" style="grid-template-columns:1fr">
+        {% for b in banks %}<label class="choice"><input type="radio" name="bank_account" value="{{ b.pk }}" {% if b == default_bank %}checked{% endif %}><span class="bank-choice">{% icon 'bank' 26 %}<span><b>{{ b.bank_name }}</b><small>{{ b.account_title }} · {{ b.iban|default:b.account_number }}</small></span></span></label>{% endfor %}
+        <label class="choice"><input type="radio" name="bank_account" value="" {% if inv.pk and not inv.bank_account %}checked{% endif %}><span class="plain">Don't print bank details</span></label>
+      </div>
+      {% else %}<div class="dim" style="font-size:12.5px">No bank account is set to print on invoices.{% if 'bank_setup' in can %} <a href="{% url 'billing_setup' %}">Set one up</a>.{% endif %}</div>{% endif %}
+    </div>
+    <div class="totals inv-totals">
+      <div><span>{% bi "Subtotal" %}</span><b id="tSub">–</b></div>
+      <div><span>{% bi "Discount (Rs)" %}</span><input class="kin" name="discount" id="disc" inputmode="decimal" value="{{ inv.discount|default_if_none:'0' }}"></div>
+      <div><span>{% bi "Sales tax %" %}</span><input class="kin" name="tax_rate" id="taxr" inputmode="decimal" value="{{ inv.tax_rate }}"></div>
+      <div><span>{% bi "Tax" %}</span><b id="tTax">–</b></div>
+      <div class="grand"><span>{% bi "Invoice total" %}</span><b id="tTotal">–</b></div>
+    </div>
+    <div class="field"><label for="nt">{% bi "Note on invoice" %}</label><input class="kin" id="nt" name="notes" value="{{ inv.notes }}" placeholder="optional"></div>
+    <div class="field"><label for="tm">{% bi "Terms" %}</label><textarea class="kin" id="tm" name="terms" rows="3">{{ inv.terms }}</textarea></div>
+    {% if inv.status == 'issued' %}
+      <button class="k-submit" type="submit" name="action" value="save">{% icon 'approved' 30 %} {% bi "Save changes" %}</button>
+    {% else %}
+      <button class="k-submit" type="submit" name="action" value="issue">{% icon 'printer' 30 %} {% bi "Issue & print invoice" %}</button>
+      <button class="btn wide mt-s" type="submit" name="action" value="draft">{% bi "Save as draft" %}</button>
+    {% endif %}
+  </aside>
+</div>
+</form>
+{% endif %}
+{% endblock %}

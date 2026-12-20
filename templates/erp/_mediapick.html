@@ -1,0 +1,6 @@
+{% load erp_extras %}<div class="mediapick">
+  <input class="mp-file" type="file" name="{{ name }}" accept="image/*" hidden>
+  <input class="mp-native-cam" type="file" accept="image/*" capture="environment" hidden>
+  <button type="button" class="mp-open">{% icon 'camera' 44 %}<span><b>{{ label|default:"Add artwork photo" }}</b><small>Camera or gallery · <span class="urdu">کیمرہ یا گیلری</span></small></span></button>
+  <div class="mp-preview" hidden><img alt=""><div><b class="mp-name"></b><small class="dim">Photo attached ✓</small></div><button type="button" class="btn mp-clear">Remove</button></div>
+</div>

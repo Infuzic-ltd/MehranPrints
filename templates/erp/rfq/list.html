@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Enquiries & Quotations · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Enquiries & Quotations" %}{% endblock %}
+{% block subheading %}Customer RFQs → add prices → send quotation → convert to jobs{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+  <a class="btn primary" href="{% url 'rfq_new' %}">{% ui 'plus' %} {% bi "New enquiry" %}</a>
+  <div class="filters" style="margin:0">
+    <a href="{% url 'rfq_list' %}" class="{% if not st %}on{% endif %}">{% bi "All" %}</a>
+    {% for k, label in statuses %}<a href="?status={{ k }}" class="{% if st == k %}on{% endif %}">{% bi label %} <span class="badge">{{ counts|get_item:k }}</span></a>{% endfor %}
+  </div>
+  <form class="search" style="margin-left:auto">{% ui 'search' %}<input name="q" value="{{ q }}" placeholder="RFQ, quote no., customer, design…"></form>
+</div>
+<div class="card" style="padding:6px 8px">
+<table class="table">
+  <thead><tr><th>{% bi "RFQ" %}</th><th>{% bi "Customer" %}</th><th>{% bi "Designs" %}</th><th>{% bi "Qty" %}</th><th>{% bi "Quoted total" %}</th><th>{% bi "Required by" %}</th><th>{% bi "Status" %}</th><th>{% bi "Received" %}</th></tr></thead>
+  <tbody>
+  {% for e in enquiries %}
+  <tr onclick="location.href='{% url 'rfq_detail' e.pk %}'" style="cursor:pointer">
+    <td class="job">{{ e.rfq_no }}{% if e.quote_no %}<div class="dim" style="font-size:11px;font-weight:500">{{ e.quote_no }}</div>{% endif %}</td>
+    <td><div style="display:flex;gap:10px;align-items:center"><span class="avatar" style="width:34px;height:34px;font-size:11px;background:{{ e.customer.color }}">{{ e.customer.initials }}</span><div><b>{{ e.customer.name }}</b><div class="dim" style="font-size:12px">{{ e.get_channel_display }}{% if e.contact_person %} · {{ e.contact_person }}{% endif %}</div></div></div></td>
+    <td><div class="ref-strip">{% for it in e.items.all|slice:":4" %}{% if it.reference %}<img src="{{ it.reference.url }}" alt="" title="{{ it.design_name }}">{% else %}<span title="{{ it.design_name }}">{% icon it.product_type.icon 22 %}</span>{% endif %}{% endfor %}</div>
+      <div class="dim" style="font-size:12px">{{ e.items.all|length }} design{{ e.items.all|length|pluralize }}</div></td>
+    <td class="num">{{ e.total_qty|intcomma }}</td>
+    <td class="num">{% if e.quote_no %}<b>Rs {{ e.grand_total|floatformat:0|intcomma }}</b>{% else %}<span class="dim">not priced</span>{% endif %}</td>
+    <td>{{ e.required_by|date:"j M"|default:"–" }}</td>
+    <td><span class="chip rfq-{{ e.status }}">{{ e.get_status_display }}</span></td>
+    <td class="dim">{{ e.created_at|naturaltime }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="8"><div class="empty">{% icon 'clipboard' 80 %}<div>{% bi "No enquiries yet." %}</div><a class="btn primary" href="{% url 'rfq_new' %}" style="margin-top:12px">{% bi "Log the first RFQ" %}</a></div></td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

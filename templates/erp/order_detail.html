@@ -1,0 +1,145 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ o.job_no }} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'orders' %}" class="dim" style="font-weight:500">{% bi "Jobs" %} /</a> {{ o.job_no }}{% endblock %}
+{% block subheading %}Opened {{ o.created_at|date:"j M Y" }} · last moved {{ o.stage_changed_at|naturaltime }}{% endblock %}
+{% block content %}
+<section class="card hero">
+  {% include "erp/_art.html" %}
+  <div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{% include "erp/_stagechip.html" %}
+      {% if o.priority == 'urgent' %}<span class="chip urgent">🔥 Urgent</span>{% endif %}
+      {% if o.is_late %}<span class="chip urgent">{{ o.days_late }} days late</span>{% endif %}
+      {% if o.waiting_on_customer %}<span class="chip customer">⏳ waiting {{ o.days_in_stage }}d on customer</span>{% endif %}</div>
+    <h2 style="margin-top:10px">{{ o.design_name }}</h2>
+    <div class="muted" style="margin-top:2px">{{ o.customer.name }} · Style {{ o.style_ref|default:"–" }}</div>
+    <div class="facts">
+      <div><small>{% bi "Product" %}</small><b>{% icon o.product_type.icon 20 %}{{ o.product_type.name }}</b></div>
+      <div><small>{% bi "Technique" %}</small><b>{% icon o.technique.icon 20 %}{{ o.technique.name }}</b></div>
+      <div><small>{% bi "Quantity" %}</small><b class="num">{{ o.quantity|intcomma }} pcs</b></div>
+      <div><small>{% bi "Position" %}</small><b>{{ o.print_position }}</b></div>
+      <div><small>{% bi "Body colours" %} ({{ o.colors|length }})</small><b>{% include "erp/_swatches.html" %}</b></div>
+      <div><small>{% bi "Due" %}</small><b>{{ o.due_date|date:"j M Y"|default:"–" }}</b></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+    <div class="qrbox">{% qr_svg job_url 3 %}SCAN · {{ o.job_no }}</div>
+    {% if 'job_cards' in can %}<a class="btn" href="{% url 'job_card' o.pk %}" target="_blank">{% ui 'printer' %} {% bi "Print job card" %}</a>{% endif %}
+  </div>
+</section>
+
+<section class="card mt">
+  <div class="card-h"><h3>{% bi "Journey" %}</h3><span class="spacer"></span><span class="muted">Step {{ o.stage_meta.index|add:1 }} of {{ steps|length }}</span></div>
+  <div class="stepper">
+    {% for s in steps %}<div class="step {{ s.state }}"><div class="bub">{% icon s.icon 26 %}</div><div class="l">{{ s.label }}</div>{% if s.owner == 'customer' %}<div class="d">customer</div>{% endif %}</div>{% endfor %}
+  </div>
+</section>
+
+<section class="grid g-2-1 mt">
+  <div class="grid" style="gap:18px">
+    <div class="card">
+      <div class="card-h"><h3>{% bi "Stock reconciliation" %}</h3><span class="spacer"></span><span class="muted">Balance on floor: <b class="num" style="color:var(--text)">{{ balance|intcomma }}</b> pcs</span></div>
+      <div class="recon">
+        {% for r in recon %}<div class="r {% if r.label == 'Rejected' %}rej{% elif r.label == 'Delivered' %}del{% endif %}"><span class="muted">{% bi r.label %}</span><div class="bar"><span style="width:{{ r.w }}%"></span></div><b>{{ r.qty|intcomma }}</b></div>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'tshirt' 22 %}<h3>{% bi "Sampling rounds" %}</h3></div>
+      {% if o.samples.all %}
+      <table class="mini-table"><tr><th>{% bi "Round" %}</th><th>{% bi "Press" %}</th><th>{% bi "Pieces" %}</th><th>{% bi "Result" %}</th><th>{% bi "Customer comments" %}</th></tr>
+        {% for s in o.samples.all %}<tr><td><b>#{{ s.round_no }}</b></td><td>{{ s.press|default:"–" }}</td><td>{{ s.pieces }}</td>
+          <td>{% if s.status == 'approved' %}<span class="chip done">✓ Approved</span>{% elif s.status == 'resample' %}<span class="chip urgent">↻ Resample</span>{% else %}<span class="chip customer">⏳ Pending</span>{% endif %}</td>
+          <td class="muted">{{ s.comments|default:"–" }}</td></tr>{% endfor %}
+      </table>{% else %}<div class="muted">No samples yet.</div>{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'production' 22 %}<h3>{% bi "Production runs" %}</h3><span class="spacer"></span><span class="muted">{{ o.printed_qty|intcomma }} / {{ o.quantity|intcomma }} printed</span></div>
+      <div class="bar" style="margin-bottom:14px"><span style="width:{{ o.progress_pct }}%"></span></div>
+      {% if o.runs.all %}
+      <table class="mini-table runs-table"><tr><th>{% bi "Date" %}</th><th>{% bi "Started → finished" %}</th><th>{% bi "Machine" %}</th><th>{% bi "Operator" %}</th><th>{% bi "Printed" %}</th><th>{% bi "Rejected" %}</th><th>{% bi "Pcs / hour" %}</th></tr>
+        {% for r in o.runs.all|slice:":8" %}<tr><td>{{ r.ended_at|date:"j M" }}</td>
+          <td class="when">{% if r.started_at %}{{ r.started_at|date:"g:i A" }} → {{ r.ended_at|date:"g:i A" }}{% if r.started_at|date:"Ymd" != r.ended_at|date:"Ymd" %} <small>(next day)</small>{% endif %}<small>{{ r.duration_label }}</small>{% else %}finished {{ r.ended_at|date:"g:i A" }}{% endif %}</td>
+          <td>{{ r.machine }}</td><td>{{ r.operator|default:"–" }}</td><td class="num"><b>{{ r.qty_printed|intcomma }}</b></td><td class="num" style="color:var(--red)">{{ r.qty_rejected }}</td><td class="num">{{ r.per_hour|default_if_none:"–"|intcomma }}</td></tr>{% endfor %}
+      </table>{% else %}<div class="muted">Production not started.</div>{% endif %}
+    </div>
+    {% with qc=o.qcs.first %}{% if qc %}
+    <div class="card">
+      <div class="card-h">{% icon 'qc' 22 %}<h3>{% bi "Latest quality check" %}</h3><span class="spacer"></span>{% if qc.passed %}<span class="chip done">PASSED</span>{% else %}<span class="chip urgent">FAILED</span>{% endif %}</div>
+      <div class="qc-grid">
+        <div class="qc-cell {{ qc.wash|yesno:'ok,bad' }}">{% icon 'wash' 34 %}Washing {{ qc.wash|yesno:'✓,✗' }}</div>
+        <div class="qc-cell {{ qc.crack|yesno:'ok,bad' }}">{% icon 'crack' 34 %}Cracking {{ qc.crack|yesno:'✓,✗' }}</div>
+        <div class="qc-cell {{ qc.durability|yesno:'ok,bad' }}">{% icon 'durability' 34 %}Durability {{ qc.durability|yesno:'✓,✗' }}</div>
+        <div class="qc-cell {{ qc.feel|yesno:'ok,bad' }}">{% icon 'feel' 34 %}Hand feel {{ qc.feel|yesno:'✓,✗' }}</div>
+      </div>
+      {% if qc.notes %}<p class="muted" style="margin:12px 0 0">“{{ qc.notes }}” — {{ qc.checked_by }}</p>{% endif %}
+    </div>{% endif %}{% endwith %}
+  </div>
+
+  <div class="grid" style="gap:18px;align-content:start">
+    <div class="card">
+      <div class="card-h">{% icon 'rocket' 22 %}<h3>{% bi "Next step" %}</h3></div>
+      <div class="next">
+        {% for a in next_actions %}<a class="btn {% if forloop.first %}primary{% endif %}" href="{% if a.key == 'issue_material' %}{% url 'kiosk_issue' %}?job={{ o.pk }}&back={{ request.path|urlencode }}{% else %}{% url 'kiosk_form' a.key o.pk %}{% endif %}">{% icon a.icon 20 %}{{ a.label }} <span class="urdu ur-sub">{{ a.urdu }}</span></a>
+        {% empty %}<span class="muted">Job complete ✔</span>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'stock' 22 %}<h3>{% bi "Bulk stock lots" %}</h3><span class="spacer"></span><span class="muted num">{{ o.received_qty|intcomma }} / {{ o.quantity|intcomma }}</span></div>
+      {% for l in o.lots.all %}<div class="row" style="padding:8px 4px"><span class="badge">L{{ l.lot_no }}</span><div class="grow">{{ l.received_at|date:"j M Y" }}</div><b class="num">{{ l.qty|intcomma }} pcs</b></div>
+      {% empty %}<div class="muted">No bulk stock received yet.</div>{% endfor %}
+      {% if o.screens.all %}<div class="dim" style="margin-top:10px;font-size:12px">{% for s in o.screens.all %}🖼 {{ s.count }} screens · mesh {{ s.mesh|default:'–' }} · rack <b>{{ s.rack|default:'–' }}</b>{% endfor %}</div>{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'delivery' 22 %}<h3>{% bi "Dispatches & challans" %}</h3></div>
+      {% for d in o.deliveries.all %}<div class="row" style="padding:8px 4px">
+        <span class="chip {% if d.kind == 'sample' %}customer{% else %}done{% endif %}">{{ d.get_kind_display }}</span>
+        <div class="grow"><b>{{ d.challan_no }}</b><div class="sub-t">{{ d.created_at|date:"j M Y, H:i" }}{% if d.vehicle %} · {{ d.vehicle }}{% endif %}{% if d.prepared_by %} · {{ d.prepared_by }}{% endif %}</div></div>
+        <b class="num">{{ d.qty|intcomma }} pcs</b>
+        {% if 'challans' in can %}<a class="icon-btn" title="Print challan" href="{% url 'challan' d.pk %}" target="_blank">{% ui 'printer' %}</a>{% endif %}</div>
+      {% empty %}<div class="muted">Nothing dispatched yet.</div>{% endfor %}
+    </div>
+    {% if 'invoices' in can or 'ledgers' in can %}
+    <div class="card">
+      <div class="card-h">{% icon 'receipt' 22 %}<h3>{% bi "Billing" %}</h3><span class="spacer"></span>
+        {% if 'invoices' in can %}<a class="btn" style="padding:6px 12px;font-size:12.5px" href="{% url 'invoice_new' %}?customer={{ o.customer_id }}&order={{ o.pk }}">{% ui 'plus' %} {% bi "Bill this job" %}</a>{% endif %}</div>
+      {% for l in o.invoice_lines.all %}{% with i=l.invoice %}<a class="line-row" href="{% url 'invoice_detail' i.pk %}">
+        <div><b>{{ i.number }}</b> · {{ l.qty|intcomma }} pcs × {{ l.rate|rs }}<small>{{ i.date|date:"j M Y" }} · line {{ l.amount|rs:0 }}</small></div>{% include "erp/accounts/_state.html" %}</a>{% endwith %}
+      {% empty %}<div class="muted">Not billed yet.</div>{% endfor %}
+      {% with ex=o.expenses.all %}{% if ex %}<div class="dim" style="font-size:12px;margin-top:10px">Job expenses: {% for e in ex %}{{ e.category.name }} {{ e.amount|rs:0 }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}{% endwith %}
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-h">{% icon 'clipboard' 22 %}<h3>{% bi "History" %}</h3></div>
+      <div class="timeline">
+        {% for e in o.events.all %}<div class="tl"><div class="dot">{% if e.stage_meta %}{% icon e.stage_meta.icon 20 %}{% endif %}</div>
+          <div><b>{{ e.title }}</b><small>{{ e.created_at|date:"j M, H:i" }}{% if e.member %} · {{ e.member }}{% endif %}{% if e.entered_by and e.entered_by != e.member %} <span class="dim">(entered by {{ e.entered_by }})</span>{% endif %}{% if e.note %} · {{ e.note }}{% endif %}</small></div></div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% if cost %}
+<section class="card mt" id="cost">
+  <div class="card-h">{% icon 'test-tube' 24 %}<h3>{% if 'job_cost' in can %}{% bi "Job cost" %}{% else %}{% bi "Colour & material issued" %}{% endif %}</h3><span class="spacer"></span>
+    {% if 'issue_material' in can or 'store_issue' in can %}<a class="btn" style="padding:6px 12px;font-size:12.5px" href="{% url 'kiosk_issue' %}?job={{ o.pk }}&back={{ request.path|urlencode }}">{% ui 'plus' %} {% bi "Issue colour / material" %}</a>{% endif %}</div>
+  {% if 'job_cost' in can %}
+  <div class="grid g-kpi four" style="margin-bottom:14px">
+    <div class="kpi" style="--tone:var(--violet)"><span class="label">{% bi "Material cost" %}</span><span class="value money sm">{{ cost.materials|rs:0 }}</span><span class="foot">{% for g in cost.groups %}{{ g.label }} {{ g.total|rs:0 }}{% if not forloop.last %} · {% endif %}{% empty %}nothing issued yet{% endfor %}</span></div>
+    <div class="kpi" style="--tone:var(--orange)"><span class="label">{% bi "Total cost" %}</span><span class="value money sm">{{ cost.total|rs:0 }}</span><span class="foot">{% if cost.expenses_total %}incl. job expenses {{ cost.expenses_total|rs:0 }}{% else %}materials only{% endif %}</span></div>
+    <div class="kpi" style="--tone:var(--blue)"><span class="label">{% bi "Cost per piece" %}</span><span class="value money sm">{% if cost.per_piece is not None %}{{ cost.per_piece|rs }}{% else %}–{% endif %}</span><span class="foot">{{ o.printed_qty|intcomma }} pcs printed so far</span></div>
+    <div class="kpi" style="--tone:{% if cost.margin is not None and cost.margin < 0 %}var(--red){% else %}var(--green){% endif %}"><span class="label">{% bi "Margin so far" %}</span><span class="value money sm">{% if cost.margin is not None %}{{ cost.margin|rs:0 }}{% else %}–{% endif %}</span><span class="foot">{% if cost.billed %}billed {{ cost.billed|rs:0 }} · {{ cost.margin_pct }}%{% else %}not billed yet{% endif %}</span></div>
+  </div>
+  {% if cost.pending %}<div class="msg warning" style="margin-bottom:10px">Some material has no price yet – its cost is added when the vendor bill sets the rate.</div>{% endif %}
+  {% endif %}
+  {% if cost.issues %}
+  <table class="table rpt">
+    <thead><tr><th>{% bi "Date" %}</th><th>{% bi "Material" %}</th><th style="text-align:right">{% bi "Quantity" %}</th>{% if 'job_cost' in can %}<th style="text-align:right">{% bi "Avg rate" %}</th><th style="text-align:right">{% bi "Cost" %}</th>{% endif %}<th>{% bi "Machine" %}</th><th>{% bi "Issued by" %}</th></tr></thead>
+    <tbody>{% for i in cost.issues %}<tr><td>{{ i.date|date:"j M" }}</td><td>{% icon i.material.icon 20 %} <b>{{ i.material.name }}</b>{% if i.material.urdu %} <span class="urdu ur-sub">{{ i.material.urdu }}</span>{% endif %}</td>
+      <td class="num" style="text-align:right">{{ i.qty|qty }} {{ i.material.get_unit_display }}</td>
+      {% if 'job_cost' in can %}<td class="num" style="text-align:right">{% if i.cost_pending %}<span class="chip ghost">price pending</span>{% else %}{{ i.unit_cost|money }}{% endif %}</td><td class="num" style="text-align:right"><b>{{ i.cost|money }}</b></td>{% endif %}
+      <td class="dim">{{ i.machine|default:"–" }}</td><td>{{ i.member|default:"–" }}</td></tr>{% endfor %}
+      {% if 'job_cost' in can %}{% for e in cost.expenses %}<tr><td>{{ e.date|date:"j M" }}</td><td>{% icon e.category.icon 20 %} {{ e.category.name }} <span class="dim">· expense {{ e.expense_no }}</span></td><td></td><td></td><td class="num" style="text-align:right"><b>{{ e.amount|money }}</b></td><td></td><td>{{ e.member|default:"–" }}</td></tr>{% endfor %}{% endif %}</tbody>
+    {% if 'job_cost' in can %}<tfoot><tr><td colspan="4"><b>{% bi "Total cost" %}</b></td><td class="num" style="text-align:right"><b>{{ cost.total|money }}</b></td><td colspan="2"></td></tr></tfoot>{% endif %}
+  </table>
+  {% else %}<div class="muted">No colour or material issued to this job yet.</div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

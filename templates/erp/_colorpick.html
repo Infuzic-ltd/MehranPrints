@@ -1,0 +1,8 @@
+{% comment %}Body colour multi-picker. Params: name, body_colors, initial (json){% endcomment %}
+<div class="colorpick" data-name="{{ name }}" data-initial='{{ initial|default:"[]" }}'>
+  <div class="cp-swatches">
+    {% for cname, hex in body_colors %}<button type="button" class="cp-sw" data-name="{{ cname }}" data-hex="{{ hex }}" title="{{ cname }}"><i style="background:{{ hex }}"></i><span>{{ cname }}</span></button>{% endfor %}
+    <label class="cp-more" title="Any other colour"><input type="color" value="#ff4f8b"><i></i><span>More colours…</span></label>
+  </div>
+  <div class="cp-selected"></div>
+</div>

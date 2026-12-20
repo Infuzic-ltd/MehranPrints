@@ -1,0 +1,25 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Job card {{ o.job_no }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<style>
+ .jc{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}
+ .jc h1{font-size:30px;color:#0b1020}.jc h2{font-size:18px;margin:4px 0 10px}
+ .jc table{width:100%;border-collapse:collapse;font-size:13px}.jc td{padding:5px 0;border-bottom:1px solid #e5e7eb}.jc td:first-child{color:#6b7280;width:38%}
+ .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}.steps div{border:1.5px dashed #c7cdd8;border-radius:8px;padding:6px;font-size:10px;text-align:center;height:46px}
+</style></head>
+<body style="background:#1a2133">
+<div class="no-print" style="text-align:center;padding:16px"><button class="btn primary" onclick="print()">🖨 {% bi "Print" %}</button></div>
+<div class="jobcard-print">
+  <div style="display:flex;align-items:center;gap:10px;border-bottom:3px solid #2f8cff;padding-bottom:8px;margin-bottom:12px">
+    <img src="{% static 'erp/img/logo-full.png' %}" style="height:46px"><span style="margin-left:auto;font-weight:700;font-size:12px;color:#6b7280">{% bi "JOB CARD" %} · stick on bundle</span></div>
+  <div class="jc">
+    <div><h1>{{ o.job_no }}</h1><h2>{{ o.design_name }}</h2>
+      <table><tr><td>{% bi "Customer" %}</td><td><b>{{ o.customer.name }}</b></td></tr><tr><td>{% bi "Style / PO" %}</td><td>{{ o.style_ref }}</td></tr>
+        <tr><td>{% bi "Product" %}</td><td>{{ o.product_type.name }} · {{ o.print_position }}</td></tr><tr><td>{% bi "Technique" %}</td><td>{{ o.technique.name }}</td></tr>
+        <tr><td>{% bi "Quantity" %}</td><td><b>{{ o.quantity|intcomma }} pcs</b></td></tr><tr><td>{% bi "Body colours" %}</td><td>{% for c in o.colors %}<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:{{ c }};border:1px solid #999;margin-right:3px"></span>{% endfor %}</td></tr>
+        <tr><td>{% bi "Due" %}</td><td>{{ o.due_date|date:"j M Y" }}</td></tr></table></div>
+    <div style="text-align:center">{% qr_svg job_url 5 %}<div style="font-size:10px;font-weight:700">{% bi "SCAN TO UPDATE" %}</div></div>
+  </div>
+  <div class="steps"><div>{% bi "Design" %}</div><div>{% bi "Screens" %}</div><div>{% bi "Sample" %}</div><div>{% bi "Production" %}</div><div>{% bi "QC / Deliver" %}</div></div>
+</div></body></html>

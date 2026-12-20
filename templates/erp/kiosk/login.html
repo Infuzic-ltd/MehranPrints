@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load static erp_extras %}
+{% block title %}Sign in · Mehran Prints Kiosk{% endblock %}
+{% block kiosk %}
+<div class="login-wrap">
+  <div class="login-art">
+    <img class="logo-big" src="{% static 'erp/img/logo-mark.png' %}" alt="Mehran Prints">
+    <div class="k-time"><b data-clock>{{ now|time:"H:i" }}</b><small data-date>{{ now|date:"l, j F" }}</small></div>
+    <p class="muted">Staff kiosk · tap your name, enter your PIN</p>
+    <div class="urdu" style="font-size:20px;color:var(--muted)">اپنا نام منتخب کریں اور پن درج کریں</div>
+    {% include "erp/_appbtns.html" %}
+  </div>
+  <form method="post" class="card login-card {% if error %}shake{% endif %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field"><div class="flabel">{% icon 'person' 26 %} Who are you? <span class="urdu">آپ کون ہیں؟</span></div>
+      <select class="combo" name="member" data-placeholder="Search your name…" required>
+        <option value=""></option>
+        {% for m in members %}<option value="{{ m.pk }}" data-color="{{ m.color }}" data-initials="{{ m.initials }}" data-sub="{% if m.is_admin %}Admin{% else %}{{ m.role_title }}{% endif %}" {% if selected == m.pk|stringformat:'d' %}selected{% endif %}>{{ m.full_name }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><div class="flabel">{% icon 'key' 26 %} PIN <span class="urdu">پن کوڈ</span></div>
+      <label class="pin-wrap" title="Type your 4-digit PIN">
+        <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="pin-input" aria-label="4-digit PIN">
+        <span class="pin-dots">{% for i in "1234"|make_list %}<i></i>{% endfor %}</span>
+      </label>
+      <div class="dim pin-hint">Tap the numbers below, or type on a keyboard · Signs in by itself after 4 digits</div>
+      {% include "erp/kiosk/_numpad.html" with target="pin" %}</div>
+    {% if error %}<div class="msg error">❌ {{ error }}</div>{% endif %}
+    {% if locked_for %}<div class="msg">🔒 Too many wrong PINs. Try again in {{ locked_for }} seconds.</div>{% endif %}
+    <button class="k-submit" type="submit" {% if locked_for %}disabled{% endif %}>{% icon 'locked' 30 %} Sign in <span class="urdu">داخل ہوں</span></button>
+    <a class="dim" style="display:block;text-align:center;margin-top:14px" href="{% url 'login' %}">Manager? Sign in with password →</a>
+  </form>
+</div>
+{% endblock %}

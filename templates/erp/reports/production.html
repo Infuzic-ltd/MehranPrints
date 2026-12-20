@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Production report · Mehran Prints{% endblock %}
+{% block bodyclass %}rpt-page{% endblock %}
+{% block heading %}<a href="{% url 'reports' %}" class="dim" style="font-weight:500">{% bi "Reports" %} /</a> {% bi "Production" %}{% endblock %}
+{% block subheading %}Pieces printed, machine hours and speed · by day, machine, operator and job{% endblock %}
+{% block content %}
+{% include "erp/reports/_range.html" %}
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--blue)">{% icon 'production' 34 %}<span class="label">{% bi "Pieces printed" %}</span><span class="value">{{ total.pcs|intcomma }}</span><span class="foot">{{ total.runs }} run{{ total.runs|pluralize }} · {{ jobs_count }} job{{ jobs_count|pluralize }}</span></div>
+  <div class="card kpi" style="--tone:var(--violet)">{% icon 'calendar' 34 %}<span class="label">{% bi "Machine hours" %}</span><span class="value sm">{{ total.hours }}</span><span class="foot">{{ active_days }} working day{{ active_days|pluralize }}</span></div>
+  <div class="card kpi" style="--tone:var(--green)">{% icon 'rocket' 34 %}<span class="label">{% bi "Pieces per hour" %}</span><span class="value">{{ total.per_hour|default_if_none:"–"|intcomma }}</span><span class="foot">average speed</span></div>
+  <div class="card kpi" style="--tone:{% if total.rej_pct > 2 %}var(--red){% else %}var(--amber){% endif %}">{% icon 'fail' 34 %}<span class="label">{% bi "Rejected" %}</span><span class="value">{{ total.rej|intcomma }}</span><span class="foot">{{ total.rej_pct }}% of all pieces</span></div>
+</section>
+<section class="card chart-card mt">
+  <div class="card-h"><h3>{% if weekly %}{% bi "Pieces printed per week" %}{% else %}{% bi "Pieces printed per day" %}{% endif %}</h3><span class="spacer"></span>{% if best and best.qty %}<span class="muted num">best {% if weekly %}week of {% endif %}{{ best.day|date:"j M" }} · {{ best.qty|intcomma }} pcs</span>{% endif %}</div>
+  <div class="chart" role="img" aria-label="Pieces printed per {% if weekly %}week{% else %}day{% endif %}">
+    <div class="yaxis"><span>{{ peak|intcomma }}</span><span>{{ peak_half|intcomma }}</span><span>0</span></div>
+    <div class="plot"><div class="gridlines"><i></i><i></i><i></i></div>
+      <div class="bars" style="grid-template-columns:repeat({{ bars|length }},1fr)">
+        {% for d in bars %}<div class="col"><div class="bw"><span class="b" style="height:{{ d.h }}%"><span class="tip"><b>{{ d.qty|intcomma }}</b> pcs · {{ d.day|date:"D j M" }}{% if weekly %} – {{ d.to|date:"j M" }}{% endif %}</span></span></div>
+          <span class="x">{% if weekly %}{{ d.day|date:"j/n" }}{% elif bars|length > 16 %}{% if forloop.counter0|divisibleby:3 %}{{ d.day|date:"j" }}{% endif %}{% else %}{{ d.day|date:"j M" }}{% endif %}</span></div>{% endfor %}
+      </div></div>
+  </div>
+</section>
+<div class="grid g-1-1 mt">
+  <section class="card" style="padding:6px 8px">
+    <div class="card-h" style="padding:10px 10px 0">{% icon 'machine' 24 %}<h3>{% bi "By machine" %}</h3></div>
+    <table class="table rpt">
+      <thead><tr><th>{% bi "Machine" %}</th><th style="text-align:right">{% bi "Pieces" %}</th><th style="text-align:right">{% bi "Hours" %}</th><th style="text-align:right">{% bi "Pcs / hour" %}</th><th style="text-align:right">{% bi "Rejected" %}</th></tr></thead>
+      <tbody>{% for x in by_machine %}<tr><td><b>{{ x.key.name }}</b><div class="share"><i style="width:{{ x.share }}%"></i></div></td><td class="num" style="text-align:right"><b>{{ x.pcs|intcomma }}</b></td><td class="num" style="text-align:right">{{ x.hours }}</td><td class="num" style="text-align:right">{{ x.per_hour|default_if_none:"–"|intcomma }}</td><td class="num" style="text-align:right">{{ x.rej|intcomma }} <span class="dim">({{ x.rej_pct }}%)</span></td></tr>
+      {% empty %}<tr><td colspan="5"><div class="empty slim"><div class="dim">No production in these dates.</div></div></td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section class="card" style="padding:6px 8px">
+    <div class="card-h" style="padding:10px 10px 0">{% icon 'staff' 24 %}<h3>{% bi "By operator" %}</h3></div>
+    <table class="table rpt">
+      <thead><tr><th>{% bi "Operator" %}</th><th style="text-align:right">{% bi "Pieces" %}</th><th style="text-align:right">{% bi "Hours" %}</th><th style="text-align:right">{% bi "Pcs / hour" %}</th><th style="text-align:right">{% bi "Rejected" %}</th></tr></thead>
+      <tbody>{% for x in by_operator %}<tr><td><b>{{ x.key }}</b><div class="share"><i style="width:{{ x.share }}%"></i></div></td><td class="num" style="text-align:right"><b>{{ x.pcs|intcomma }}</b></td><td class="num" style="text-align:right">{{ x.hours }}</td><td class="num" style="text-align:right">{{ x.per_hour|default_if_none:"–"|intcomma }}</td><td class="num" style="text-align:right">{{ x.rej|intcomma }} <span class="dim">({{ x.rej_pct }}%)</span></td></tr>
+      {% empty %}<tr><td colspan="5"><div class="empty slim"><div class="dim">No production in these dates.</div></div></td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+<section class="card mt" style="padding:6px 8px">
+  <div class="card-h" style="padding:10px 10px 0">{% icon 'clipboard' 24 %}<h3>{% bi "By job" %}</h3></div>
+  <table class="table rpt">
+    <thead><tr><th>{% bi "Job" %}</th><th>{% bi "Customer" %}</th><th style="text-align:right">{% bi "Printed in these dates" %}</th><th style="text-align:right">{% bi "Hours" %}</th><th style="text-align:right">{% bi "Pcs / hour" %}</th><th style="text-align:right">{% bi "Job progress" %}</th></tr></thead>
+    <tbody>{% for x in by_job %}<tr><td><a href="{% url 'order_detail' x.key.pk %}"><b>{{ x.key.job_no }}</b></a> · {{ x.key.design_name }}</td><td class="dim">{{ x.key.customer.name }}</td>
+      <td class="num" style="text-align:right"><b>{{ x.pcs|intcomma }}</b></td><td class="num" style="text-align:right">{{ x.hours }}</td><td class="num" style="text-align:right">{{ x.per_hour|default_if_none:"–"|intcomma }}</td>
+      <td class="num" style="text-align:right">{{ x.key.printed_qty|intcomma }} / {{ x.key.quantity|intcomma }}</td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty slim"><div class="dim">No production in these dates.</div></div></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

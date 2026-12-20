@@ -1,0 +1,8 @@
+Django>=5.1
+Pillow>=10.0
+segno>=1.6
+cryptography>=42
+# live hosting (Vercel + Neon Postgres + Cloudinary)
+dj-database-url>=2.2
+psycopg[binary]>=3.2
+cloudinary>=1.40

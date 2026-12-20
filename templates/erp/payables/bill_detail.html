@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ bill.bill_no }} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'bill_list' %}" class="dim" style="font-weight:500">{% bi "Vendor bills" %} /</a> {{ bill.bill_no }} {% include "erp/accounts/_state.html" with i=bill %}{% endblock %}
+{% block subheading %}{{ bill.vendor.name }}{% if bill.vendor_bill_no %} · their bill {{ bill.vendor_bill_no }}{% endif %} · {{ bill.date|date:"j M Y" }}{% if bill.due_date and bill.status == 'open' %} · pay by {{ bill.due_date|date:"j M Y" }}{% endif %}{% if bill.entered_by %} · entered by {{ bill.entered_by }}{% endif %}{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'vendor_payments' in can and bill.status == 'open' and bill.balance > 0 %}<a class="btn green" href="{% url 'vendor_pay' %}?bill={{ bill.pk }}&back={{ request.path|urlencode }}">{% ui 'cash' %} {% bi "Pay this bill" %}</a>{% endif %}
+  {% if 'vendor_bills' in can and can_edit %}
+    <a class="btn" href="{% url 'bill_edit' bill.pk %}">{% ui 'edit' %} {% bi "Edit" %}</a>
+    <details class="void-box"><summary class="btn">{% ui 'x' %} Void…</summary>
+      <form method="post" class="card">{% csrf_token %}<input class="kin" name="reason" placeholder="Why? e.g. entered twice, wrong vendor" required><button class="btn" name="action" value="void">Void this bill</button></form></details>
+  {% endif %}
+  {% if bill.photo %}<a class="btn" href="{{ bill.photo.url }}" target="_blank">{% ui 'photo' %} {% bi "Bill photo" %}</a>{% endif %}
+  <a class="btn" style="margin-left:auto" href="{% url 'vendor_ledger' bill.vendor.pk %}">{% ui 'book' %} {{ bill.vendor.name }} {% bi "ledger" %}</a>
+</div>
+{% if bill.status == 'void' %}<div class="msg error" style="margin-bottom:14px">This bill is void: {{ bill.void_reason }}</div>{% endif %}
+<div class="grid g-2-1">
+  <div>
+    <section class="card">
+      <div class="card-h">{% icon 'receipt' 26 %}<h3>{% bi "What they billed" %}</h3>{% if grns %}<span class="spacer"></span><span class="dim" style="font-size:12px">from {% for g in grns %}<a href="{% url 'grn_detail' g.pk %}">{{ g.grn_no }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</div>
+      <table class="table">
+        <thead><tr><th>#</th><th>{% bi "Item" %}</th><th style="text-align:right">{% bi "Quantity" %}</th><th style="text-align:right">{% bi "Rate" %}</th><th style="text-align:right">{% bi "Amount" %}</th></tr></thead>
+        <tbody>{% for l in lines %}<tr><td class="dim">{{ forloop.counter }}</td>
+          <td>{% if l.material %}{% icon l.material.icon 22 %} {% endif %}<b>{{ l.description }}</b>{% if l.receipt_line %}<div class="dim" style="font-size:12px">{{ l.receipt_line.receipt.grn_no }} · {{ l.receipt_line.receipt.date|date:"j M" }}</div>{% endif %}</td>
+          <td class="num" style="text-align:right">{{ l.qty|qty }} {{ l.unit }}</td><td class="num" style="text-align:right">{{ l.rate|money }}</td><td class="num" style="text-align:right"><b>{{ l.amount|money }}</b></td></tr>{% endfor %}</tbody>
+      </table>
+      <div class="totals">
+        <div><span>{% bi "Subtotal" %}</span><b>{{ bill.subtotal|rs }}</b></div>
+        {% if bill.discount %}<div><span>{% bi "Discount" %}</span><b>−{{ bill.discount|rs }}</b></div>{% endif %}
+        {% if bill.tax_rate %}<div><span>{% bi "Sales tax" %} {{ bill.tax_rate|floatformat:"-2" }}%</span><b>{{ bill.tax|rs }}</b></div>{% endif %}
+        <div class="grand"><span>{% bi "Bill total" %}</span><b>{{ bill.total|rs }}</b></div>
+      </div>
+      {% if bill.notes %}<p class="dim" style="margin:10px 0 0">{{ bill.notes }}</p>{% endif %}
+    </section>
+  </div>
+  <aside>
+    <section class="card sticky-card">
+      <div class="card-h">{% icon 'money-bag' 26 %}<h3>{% bi "Payments" %}</h3><span class="spacer"></span>
+        {% if bill.status == 'open' %}<div class="pay-meter"><span><i style="width:{{ bill.paid|pct:bill.total }}%"></i></span><small>{{ bill.paid|pct:bill.total }}% paid</small></div>{% endif %}</div>
+      {% for p in payments %}<a class="line-row" href="{% url 'vendor_voucher' p.pk %}">{% icon p.account.icon 30 %}
+        <div><b>{{ p.payment_no }}</b> · {{ p.date|date:"j M Y" }}<small>{{ p.get_method_display }} from {{ p.account }}{% if p.reference %} · {{ p.reference }}{% endif %}{% if p.member %} · paid by {{ p.member }}{% endif %}</small></div>
+        <span class="money out">−{{ p.amount|rs }}</span></a>
+      {% empty %}<div class="empty slim"><div class="dim">No payments yet.</div></div>{% endfor %}
+      {% if bill.status == 'open' %}<div class="totals" style="margin-top:10px">
+        <div><span>{% bi "Paid so far" %}</span><b>{{ bill.paid|rs }}</b></div>
+        <div class="grand"><span>{% bi "We still owe" %}</span><b>{{ bill.balance|rs }}</b></div></div>
+        {% if bill.balance > 0 and 'vendor_payments' in can %}<a class="k-submit" style="margin-top:14px" href="{% url 'vendor_pay' %}?bill={{ bill.pk }}&back={{ request.path|urlencode }}">{% icon 'money-bag' 28 %} {% bi "Pay this bill" %}</a>
+        {% elif bill.balance <= 0 %}<div class="paid-card" style="margin-top:12px">{% icon 'approved' 52 %}<h3>{% bi "Fully paid" %}</h3></div>{% endif %}
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

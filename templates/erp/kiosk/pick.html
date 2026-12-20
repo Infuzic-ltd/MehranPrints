@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block kiosk %}
+{% include "erp/kiosk/_khead.html" with step=1 %}
+<form class="k-search">{% ui 'search' %}<input name="q" value="{{ q }}" placeholder="Type job no., design or customer…  ·  جاب نمبر لکھیں"></form>
+<div class="jobs">
+  {% for o in orders %}
+  <a class="jobcard" href="{% if a.key == 'find' %}{% url 'kiosk_job' o.pk %}{% else %}{% url 'kiosk_form' a.key o.pk %}{% endif %}">
+    {% include "erp/_art.html" %}
+    <div style="min-width:0"><div class="job">{{ o.job_no }}{% if o.priority == 'urgent' %} · <span style="color:var(--red)">🔥 URGENT</span>{% endif %}</div>
+      <div class="nm">{{ o.design_name }}</div><div class="ex">{{ o.customer.name }}</div>
+      <div class="meta"><span class="chip ghost">{% icon o.product_type.icon 16 %} {{ o.product_type.name }}</span><span class="chip ghost num">{{ o.quantity|intcomma }} pcs</span>{% include "erp/_swatches.html" %}</div></div>
+  </a>
+  {% empty %}
+  <div class="empty" style="grid-column:1/-1">{% icon 'done' 96 %}<div>No jobs waiting for this step right now.</div><div class="urdu">اس مرحلے کے لیے کوئی جاب نہیں</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

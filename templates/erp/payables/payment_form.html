@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Pay vendor · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'bill_list' %}" class="dim" style="font-weight:500">{% bi "Vendor bills" %} /</a> {% bi "Pay vendor" %}{% endblock %}
+{% block subheading %}Full or part payment against a bill, or an advance{% endblock %}
+{% block content %}
+{% if not vendor %}
+<form class="card" style="max-width:640px" method="get">
+  <div class="card-h">{% icon 'money-bag' 26 %}<h3>{% bi "Who are we paying?" %}</h3></div>
+  <select class="combo" name="vendor" data-placeholder="Search vendor…" data-autosubmit>
+    <option value=""></option>
+    {% for v in vendors %}<option value="{{ v.pk }}" data-color="{{ v.color }}" data-initials="{{ v.initials }}" data-sub="{{ v.city }}{% if v.balance > 0 %} · we owe Rs {{ v.balance|floatformat:0|intcomma }}{% endif %}">{{ v.name }}</option>{% endfor %}
+  </select>
+</form>
+{% else %}
+{% for e in errors %}<div class="msg error" style="margin-bottom:10px">{{ e }}</div>{% endfor %}
+<div class="grid g-2-1">
+  <form class="card" method="post" data-payform>{% csrf_token %}
+    <input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="vendor" value="{{ vendor.pk }}">
+    <div class="inv-cust"><span class="avatar" style="background:{{ vendor.color }}">{{ vendor.initials }}</span>
+      <div><b>{{ vendor.name }}</b><small>{{ vendor.city }}{% if vendor.contact_person %} · {{ vendor.contact_person }}{% endif %}</small></div>
+      {% if not bill %}<a class="dim" href="{% url 'vendor_pay' %}" style="margin-left:auto;font-size:12px">Change</a>{% endif %}</div>
+    {% if bill %}<input type="hidden" name="bill" value="{{ bill.pk }}">
+      <div class="msg info" style="margin:12px 0">For bill <b>{{ bill.bill_no }}</b>{% if bill.vendor_bill_no %} ({{ bill.vendor_bill_no }}){% endif %} · total {{ bill.total|rs }} · paid {{ bill.paid|rs }} · <b>owed {{ bill.balance|rs }}</b></div>
+    {% else %}
+    <div class="field"><div class="flabel">{% bi "Against which bill?" %}</div>
+      <div class="choices pay-inv">
+        {% for b in open_bills %}<label class="choice"><input type="radio" name="bill" value="{{ b.pk }}" data-balance="{{ b.balance }}" {% if forloop.first and not post.bill or post.bill == b.pk|stringformat:'d' %}checked{% endif %}>
+          <span><b>{{ b.bill_no }}</b><small>{{ b.date|date:"j M" }}{% if b.vendor_bill_no %} · {{ b.vendor_bill_no }}{% endif %} · total {{ b.total|rs:0 }}</small><em>owed {{ b.balance|rs }}</em>{% if b.is_overdue %}<i class="chip inv-overdue">overdue</i>{% endif %}</span></label>{% endfor %}
+        <label class="choice"><input type="radio" name="bill" value="" data-balance="" {% if not open_bills or post and not post.bill %}checked{% endif %}><span><b>{% bi "Advance" %}</b><small>not against a bill</small></span></label>
+      </div></div>
+    {% endif %}
+    <div class="field"><label for="amount">{% bi "Amount paid (Rs)" %}</label>
+      <input class="kin qty money-in" id="amount" name="amount" inputmode="decimal" value="{{ post.amount|default:'' }}" placeholder="0" required autocomplete="off">
+      <div class="fill-btns">{% if bill %}<button type="button" class="btn" data-fill="{{ bill.balance }}">Full balance · {{ bill.balance|rs }}</button>{% else %}<button type="button" class="btn" data-fill="balance" hidden>Full balance</button>{% endif %}</div>
+      <div class="dim words" id="amountWords"></div></div>
+    <div class="grid g-1-1" style="gap:12px">
+      <div class="field"><div class="flabel">{% bi "Date paid" %}</div><input type="hidden" name="date" data-datepicker data-max="today" data-required="1" value="{% firstof post.date today|date:'Y-m-d' %}"></div>
+      <div class="field"><label for="ref">{% bi "Cheque no. / transaction id" %}</label><input class="kin" id="ref" name="reference" value="{{ post.reference|default:'' }}" placeholder="optional"></div>
+    </div>
+    <div class="field"><div class="flabel">{% bi "How was it paid?" %}</div><div class="choices pay-method">
+      {% for k, label in methods %}<label class="choice"><input type="radio" name="method" value="{{ k }}" {% if post.method == k or not post.method and k == 'bank' %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></div>
+    <div class="field"><div class="flabel">{% bi "Paid from" %}</div><div class="choices pay-acc">
+      {% for a in accounts %}<label class="choice"><input type="radio" name="account" value="{{ a.pk }}" data-kind="{{ a.kind }}" data-available="{{ a.available }}" data-name="{{ a.name }}" {% if post.account == a.pk|stringformat:'d' %}checked{% endif %}><span>{% icon a.icon 34 %}<b>{{ a.name }}</b><small>has {{ a.available|rs:0 }}</small></span></label>{% endfor %}</div>
+      <div class="msg error" id="accWarn" hidden style="margin-top:10px"></div></div>
+    <div class="field"><label for="pn">{% bi "Note" %}</label><input class="kin" id="pn" name="notes" value="{{ post.notes|default:'' }}" placeholder="optional"></div>
+    <div class="field"><div class="flabel">{% bi "Paid by" %}</div>{% include "erp/_combo_member.html" with name="done_by" selected=me %}</div>
+    <button class="k-submit" type="submit">{% icon 'money-bag' 30 %} Save payment & print voucher <span class="urdu">محفوظ کریں</span></button>
+  </form>
+  <aside class="card sticky-card">
+    <div class="card-h">{% icon 'ledger' 26 %}<h3>{{ vendor.name }}</h3></div>
+    <div class="big-bal"><small>{% bi "We owe" %}</small><b class="money {% if balance > 0 %}due{% else %}in{% endif %}">{{ balance|rs }}</b><span class="dim">{% if balance < 0 %}advance with them{% elif balance > 0 %}still to pay{% else %}all settled{% endif %}</span></div>
+    {% for b in open_bills %}<a class="line-row" href="{% url 'bill_detail' b.pk %}"><div><b>{{ b.bill_no }}</b><small>{{ b.date|date:"j M" }} · pay by {{ b.due_date|date:"j M" }}{% if b.paid %} · paid {{ b.paid|rs:0 }}{% endif %}</small></div><span class="money">{{ b.balance|rs:0 }}</span>{% include "erp/accounts/_state.html" with i=b %}</a>
+    {% empty %}<div class="dim" style="font-size:13px">No open bills.</div>{% endfor %}
+    <a class="btn wide mt-s" href="{% url 'vendor_ledger' vendor.pk %}">{% ui 'book' %} {% bi "Full ledger" %}</a>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

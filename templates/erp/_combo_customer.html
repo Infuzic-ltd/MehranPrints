@@ -1,0 +1,4 @@
+<select class="combo" name="customer" data-placeholder="Search customer by name or city…" data-allow-new="new_customer" required>
+  <option value=""></option>
+  {% for x in customers %}<option value="{{ x.pk }}" data-color="{{ x.color }}" data-initials="{{ x.initials }}" data-sub="{{ x.city }}{% if x.contact_person %} · {{ x.contact_person }}{% endif %}">{{ x.name }}</option>{% endfor %}
+</select>

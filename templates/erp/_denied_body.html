@@ -1,0 +1,8 @@
+{% load erp_extras %}<div class="done-wrap"><div>
+  {% icon 'no-entry' 110 %}
+  <h1 style="font-size:30px">You don't have access to “{{ feature }}”</h1>
+  <div class="urdu" style="color:var(--amber)">آپ کو اس کی اجازت نہیں ہے</div>
+  <p>Ask an admin to turn this on for you in <b>Manage Team</b>.</p>
+  <div style="display:flex;gap:12px;justify-content:center;margin-top:16px">
+    <a class="k-back big" href="{% if kiosk %}{% url 'kiosk' %}{% else %}{% url 'home' %}{% endif %}">{% ui 'arrow-left' %} {% bi "Go back" %}</a></div>
+</div></div>

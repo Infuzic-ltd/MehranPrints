@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block heading %}{% bi "Job Pipeline" %}{% endblock %}
+{% block subheading %}Every job, from artwork to delivery · amber columns = waiting on customer{% endblock %}
+{% block content %}
+<form class="filters" method="get" style="align-items:center">
+  <div style="width:340px"><select class="combo" name="customer" data-placeholder="Search customer…" data-autosubmit>
+    <option value="">All customers</option>
+    {% for x in customers %}<option value="{{ x.pk }}" data-color="{{ x.color }}" data-initials="{{ x.initials }}" data-sub="{{ x.city }}" {% if sel_customer == x.pk|stringformat:'d' %}selected{% endif %}>{{ x.name }}</option>{% endfor %}
+  </select></div>
+  {% if sel_customer %}<a href="{% url 'pipeline' %}">✕ {% bi "Clear filter" %}</a>{% endif %}
+</form>
+<div class="kanban">
+  {% for c in cols %}
+  <div class="kcol {{ c.owner }}">
+    <div class="kcol-h">{% icon c.icon 22 %}<b>{{ c.label }}</b><span class="urdu">{{ c.urdu }}</span><span class="badge">{{ c.orders|length }}</span></div>
+    {% for o in c.orders %}
+    <a class="kcard" href="{% url 'order_detail' o.pk %}">
+      <div class="top">{% include "erp/_art.html" %}
+        <div style="min-width:0"><div class="job">{{ o.job_no }}{% if o.priority == 'urgent' %} · <span style="color:var(--red)">URGENT</span>{% endif %}</div><div class="nm">{{ o.design_name }}</div></div></div>
+      <div class="meta"><span>{{ o.customer.name }}</span><span class="num">{{ o.quantity|intcomma }} pcs</span></div>
+      {% if c.key == 'production' %}<div class="bar thin" style="margin-top:8px"><span style="width:{{ o.progress_pct }}%"></span></div>{% endif %}
+      <div class="meta">{% include "erp/_swatches.html" %}
+        {% if c.owner == 'customer' %}<span style="color:var(--amber)">⏳ {{ o.days_in_stage }}d waiting</span>{% elif o.is_late %}<span style="color:var(--red)">● {{ o.days_late }}d late</span>{% elif o.due_date %}<span>Due {{ o.due_date|date:"j M" }}</span>{% endif %}</div>
+    </a>
+    {% empty %}<div class="dim" style="padding:10px;font-size:12px">{% bi "No jobs" %}</div>{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load static erp_extras %}
+{% block title %}Sign in · Mehran Prints ERP{% endblock %}
+{% block kiosk %}
+<div class="login-wrap">
+  <div class="login-art">
+    <img class="logo-big" src="{% static 'erp/img/logo-mark.png' %}" alt="Mehran Prints">
+    <h1 style="font-size:30px;margin-top:10px">Mehran Prints ERP</h1>
+    <p class="muted">Sign in to the manager & office screens</p>
+  </div>
+  <form method="post" class="card login-card">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field"><label for="u">Username</label><input class="kin" id="u" name="username" autocomplete="username" autofocus required></div>
+    <div class="field"><label for="p">Password</label><input class="kin" id="p" name="password" type="password" autocomplete="current-password" required></div>
+    {% if error %}<div class="msg error">❌ {{ error }}</div>{% endif %}
+    <button class="k-submit" type="submit">{% icon 'locked' 30 %} Sign in</button>
+    <a class="dim" style="display:block;text-align:center;margin-top:14px" href="{% url 'kiosk_login' %}">Floor staff? Use the kiosk PIN sign-in →</a>
+  </form>
+</div>
+{% endblock %}

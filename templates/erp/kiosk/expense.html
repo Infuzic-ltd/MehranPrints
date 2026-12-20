@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Add expense · Mehran Prints{% endblock %}
+{% block kiosk %}
+<header class="k-head">
+  <a class="k-back big" href="{{ back|default:'/kiosk/' }}">{% ui 'arrow-left' %} Back</a>
+  {% icon a.icon 64 %}<div><h1>{{ a.label }}</h1><div class="urdu">{{ a.urdu }}</div></div>
+  <div class="today-pill"><small>Today so far</small><b>{{ today_total|rs:0 }}</b><span>{{ today_count }} entr{{ today_count|pluralize:"y,ies" }}</span></div>
+  {% include "erp/kiosk/_userchip.html" %}
+</header>
+{% for e in errors %}<div class="msg error" style="margin-bottom:10px">{{ e }}</div>{% endfor %}
+<form method="post" enctype="multipart/form-data" class="kform">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ back }}">
+  <div class="card">
+    <div class="field"><div class="flabel">1 · What was the money spent on? <span class="urdu">پیسے کس چیز پر خرچ ہوئے؟</span></div>
+      <div class="choices exp-cats">
+        {% for c in categories %}<label class="choice"><input type="radio" name="category" value="{{ c.pk }}" {% if post.category == c.pk|stringformat:'d' %}checked{% endif %}><span>{% icon c.icon 46 %}{{ c.name }}{% if c.urdu %}<small class="urdu">{{ c.urdu }}</small>{% endif %}</span></label>{% endfor %}
+      </div></div>
+    <div class="field"><div class="flabel">3 · Paid from <span class="urdu">رقم کہاں سے دی؟</span></div><div class="choices pay-acc">
+      {% for x in accounts %}<label class="choice"><input type="radio" name="account" value="{{ x.pk }}" {% if post.account == x.pk|stringformat:'d' or not post.account and forloop.first %}checked{% endif %}><span>{% icon x.icon 38 %}<b>{{ x.name }}</b></span></label>{% endfor %}</div></div>
+  </div>
+  <div class="card">
+    <div class="field"><label for="amt">2 · Amount (Rs) <span class="urdu">رقم</span></label><input class="kin qty" id="amt" name="amount" inputmode="numeric" value="{{ post.amount|default:'' }}" required autocomplete="off">
+      {% include "erp/kiosk/_numpad.html" with target="amt" quick="100,500,1000" %}<div class="dim words" id="amtWords"></div></div>
+    <div class="grid g-1-1" style="gap:12px">
+      <div class="field"><label for="pt">Paid to <span class="urdu">کس کو دیے؟</span></label><input class="kin" id="pt" name="paid_to" value="{{ post.paid_to|default:'' }}" placeholder="Shop / person"></div>
+      <div class="field"><div class="flabel">Date</div><input type="hidden" name="date" data-datepicker data-max="today" data-required="1" value="{{ today|date:'Y-m-d' }}"></div></div>
+    <div class="field"><label for="ds">What for? <span class="urdu">تفصیل</span></label><input class="kin" id="ds" name="description" value="{{ post.description|default:'' }}" placeholder="e.g. 5 L plastisol white, rickshaw to SITE"></div>
+    <div class="field"><div class="flabel">Receipt / bill photo <span class="urdu">رسید کی تصویر</span></div>{% include "erp/_mediapick.html" with name="receipt" label="Add receipt photo" %}</div>
+    <div class="field"><div class="flabel">For a job? (optional)</div>
+      <select class="combo" name="order" data-placeholder="Search job no. or design…"><option value="">Not for a specific job</option>
+        {% for o in jobs %}<option value="{{ o.pk }}" data-sub="{{ o.customer.name }}">{{ o.job_no }} · {{ o.design_name }}</option>{% endfor %}</select></div>
+    <div class="field"><div class="flabel">Spent by <span class="urdu">کس نے خرچ کیا؟</span></div>{% include "erp/_combo_member.html" with name="done_by" selected=me %}</div>
+    <button class="k-submit" type="submit">{% icon 'approved' 34 %} Save expense <span class="urdu">محفوظ کریں</span></button>
+  </div>
+</form>
+{% endblock %}

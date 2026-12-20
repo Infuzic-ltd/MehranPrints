@@ -1,0 +1,10 @@
+{% load erp_extras humanize %}<div class="k-job">{% include "erp/_art.html" %}
+  <div><div class="job" style="color:var(--blue-2);font-weight:700">{{ o.job_no }}</div><div class="nm">{{ o.design_name }}</div><div class="muted">{{ o.customer.name }}</div></div></div>
+<div class="kv">
+  <div><small>Product · پروڈکٹ</small><b style="display:flex;gap:8px;align-items:center">{% icon o.product_type.icon 26 %}{{ o.product_type.name }}</b></div>
+  <div><small>Technique</small><b style="display:flex;gap:8px;align-items:center">{% icon o.technique.icon 26 %}{{ o.technique.name }}</b></div>
+  <div><small>Order qty · تعداد</small><b class="num">{{ o.quantity|intcomma }} pcs</b></div>
+  <div><small>Body colours · رنگ</small><b>{% include "erp/_swatches.html" %} {{ o.colors|length }}</b></div>
+  <div><small>Received</small><b class="num">{{ o.received_qty|intcomma }}</b></div>
+  <div><small>Printed</small><b class="num">{{ o.printed_qty|intcomma }}</b></div>
+</div>

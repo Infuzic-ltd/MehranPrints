@@ -1,0 +1,53 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ d.challan_no }} · Delivery challan</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
+</head>
+<body class="doc-body"{% if auto_print %} data-autoprint="1"{% endif %}>
+<div class="doc-bar no-print">
+  {% if just_saved %}<div class="doc-saved">{% icon 'done' 34 %}<div><b>Saved! Challan {{ d.challan_no }} generated</b><span class="urdu">چالان بن گیا – پرنٹ ہو رہا ہے</span></div></div>{% endif %}
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print challan</button>
+  <a class="btn" href="{% url 'kiosk' %}">{% ui 'layout-dashboard' %} Kiosk home</a>
+  {% if 'jobs' in can %}<a class="btn" href="{% url 'order_detail' o.pk %}">Open job {{ o.job_no }}</a>{% endif %}
+</div>
+<div class="a4">
+{% for copy in copies %}
+<section class="challan">
+  <header class="doc-h">
+    <img src="{% static 'erp/img/logo-full.png' %}" alt="Mehran Prints">
+    <div class="doc-title"><h1>{% if d.kind == 'sample' %}Sample{% else %}Delivery{% endif %} Challan</h1><span class="copy">{{ copy }}</span></div>
+  </header>
+  <div class="doc-meta">
+    <div><small>Challan no.</small><b>{{ d.challan_no }}</b></div>
+    <div><small>Date</small><b>{{ d.created_at|date:"j M Y, H:i" }}</b></div>
+    <div><small>Job no.</small><b>{{ o.job_no }}</b></div>
+    <div><small>Style / PO</small><b>{{ o.style_ref|default:"–" }}</b></div>
+  </div>
+  <div class="doc-parties">
+    <div><small>Deliver to</small><b>{{ o.customer.name }}</b><span>{{ o.customer.address }}{% if o.customer.city %}{% if o.customer.address %}, {% endif %}{{ o.customer.city }}{% endif %}</span>{% if o.customer.contact_person %}<span>Attn: {{ o.customer.contact_person }}</span>{% endif %}</div>
+    <div><small>Dispatched by</small><b>Mehran Prints</b><span>All kind of fabric printing</span>{% if d.vehicle or d.driver %}<span>{{ d.driver }}{% if d.driver and d.vehicle %} · {% endif %}{{ d.vehicle }}</span>{% endif %}</div>
+  </div>
+  <table class="doc-table">
+    <thead><tr><th style="width:34px">#</th><th>Description</th><th>Body colours</th><th style="width:110px;text-align:right">Qty (pcs)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td>
+        <td><b>{{ o.design_name }}</b><br>{{ o.product_type.name }} · {{ o.technique.name }} · {{ o.print_position }}
+          {% if d.kind == 'sample' and d.sample_round %}<br><i>Sample round #{{ d.sample_round.round_no }} – for approval</i>{% endif %}</td>
+        <td>{% for name, hex in o.body_colors %}<span class="dot" style="background:{{ hex }}"></span>{{ name }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td>
+        <td style="text-align:right"><b>{{ d.qty|intcomma }}</b></td></tr>
+    </tbody>
+    <tfoot><tr><td colspan="3" style="text-align:right">Total pieces</td><td style="text-align:right"><b>{{ d.qty|intcomma }}</b></td></tr></tfoot>
+  </table>
+  {% if d.notes %}<p class="doc-notes"><b>Notes:</b> {{ d.notes }}</p>{% endif %}
+  <div class="doc-sign">
+    <div><span></span>Prepared by{% if d.prepared_by %}<br><b>{{ d.prepared_by }}</b>{% endif %}</div>
+    <div><span></span>Driver / carrier</div>
+    <div><span></span>Received by (name, sign & stamp)</div>
+  </div>
+</section>
+{% if not forloop.last %}<div class="cut">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>{% endif %}
+{% endfor %}
+</div>
+<script src="{% static 'erp/js/app.js' %}"></script>
+</body></html>

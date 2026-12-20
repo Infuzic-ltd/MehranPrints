@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Bank & billing setup · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Bank & billing setup" %}{% endblock %}
+{% block subheading %}Cash & bank accounts · what prints on invoices · expense categories{% endblock %}
+{% block content %}
+<div class="grid g-2-1">
+  <div>
+    <section class="card">
+      <div class="card-h">{% icon 'bank' 26 %}<h3>{% bi "Cash & bank accounts" %}</h3><span class="spacer"></span>
+        <a class="btn primary" href="{% url 'account_new' %}">{% ui 'plus' %} {% bi "Add bank account" %}</a>
+        <a class="btn" href="{% url 'account_new' %}?kind=cash">{% ui 'plus' %} {% bi "Cash box" %}</a></div>
+      <div class="bank-grid">
+      {% for a, bal in accounts %}
+        <a class="bank-card {% if not a.active %}off{% endif %}" href="{% url 'account_edit' a.pk %}" style="--c:{{ a.color }}">
+          <div class="bc-top">{% icon a.icon 36 %}<div><b>{{ a.name }}</b><small>{{ a.get_kind_display }}{% if not a.active %} · inactive{% endif %}</small></div>
+            {% if a.show_on_invoice %}<span class="chip inv-paid">{% ui 'printer' %} on invoices</span>{% endif %}</div>
+          {% if a.kind != 'cash' %}<dl><dt>Bank</dt><dd>{{ a.bank_name|default:"–" }}</dd><dt>Title</dt><dd>{{ a.account_title|default:"–" }}</dd>
+            <dt>IBAN</dt><dd class="mono">{{ a.iban|default:a.account_number|default:"–" }}</dd></dl>{% endif %}
+          <div class="bc-foot"><span>{% bi "Balance" %}</span><b class="money {% if bal < 0 %}neg{% endif %}">{{ bal|rs }}</b>{% if a.qr_image %}<span class="chip">{% ui 'qrcode' %} QR uploaded</span>{% elif a.show_on_invoice and a.auto_qr %}<span class="chip">{% ui 'qrcode' %} auto QR</span>{% endif %}</div>
+        </a>
+      {% empty %}<div class="empty">{% icon 'bank' 70 %}<div>{% bi "Add your cash box and bank accounts to start." %}</div></div>{% endfor %}
+      </div>
+    </section>
+    <section class="card mt" id="categories">
+      <div class="card-h">{% icon 'money-with-wings' 26 %}<h3>{% bi "Expense categories" %}</h3><span class="spacer"></span><span class="dim" style="font-size:12px">These are the big buttons on the kiosk expense screen</span></div>
+      <div class="cat-chips">
+        {% for c in categories %}<form method="post" action="{% url 'category_toggle' c.pk %}">{% csrf_token %}<button class="cat-chip {% if not c.active %}off{% endif %}" title="{% if c.active %}Hide{% else %}Show{% endif %} on the kiosk">{% icon c.icon 24 %}{{ c.name }}{% if not c.active %} <span class="dim">(hidden)</span>{% endif %}</button></form>{% endfor %}
+      </div>
+      <form method="post" action="{% url 'category_save' %}" class="cat-add">{% csrf_token %}
+        <input class="kin" name="name" placeholder="New category, e.g. Generator diesel" required>
+        <input class="kin" name="urdu" placeholder="Urdu name (optional)">
+        <button class="btn">{% ui 'plus' %} {% bi "Add" %}</button></form>
+    </section>
+  </div>
+  <form class="card sticky-card" method="post">{% csrf_token %}
+    <div class="card-h">{% icon 'production' 26 %}<h3>{% bi "Business details on invoices" %}</h3></div>
+    <div class="field"><label>{% bi "Business name" %}</label><input class="kin" name="name" value="{{ profile.name }}"></div>
+    <div class="field"><label>{% bi "Tagline" %}</label><input class="kin" name="tagline" value="{{ profile.tagline }}"></div>
+    <div class="field"><label>{% bi "Address" %}</label><input class="kin" name="address" value="{{ profile.address }}" placeholder="Plot, area"></div>
+    <div class="grid g-1-1" style="gap:10px">
+      <div class="field"><label>{% bi "City" %}</label><input class="kin" name="city" value="{{ profile.city }}"></div>
+      <div class="field"><label>{% bi "Phone" %}</label><input class="kin" name="phone" value="{{ profile.phone }}"></div></div>
+    <div class="field"><label>{% bi "Email" %}</label><input class="kin" name="email" value="{{ profile.email }}"></div>
+    <div class="grid g-1-1" style="gap:10px">
+      <div class="field"><label>NTN</label><input class="kin" name="ntn" value="{{ profile.ntn }}"></div>
+      <div class="field"><label>STRN</label><input class="kin" name="strn" value="{{ profile.strn }}"></div></div>
+    <div class="grid g-1-1" style="gap:10px">
+      <div class="field"><label>{% bi "Default sales tax %" %}</label><input class="kin" name="default_tax_rate" inputmode="decimal" value="{{ profile.default_tax_rate|floatformat:'-2' }}"></div>
+      <div class="field"><label>{% bi "Payment due in (days)" %}</label><input class="kin" name="payment_days" inputmode="numeric" value="{{ profile.payment_days }}"></div></div>
+    <div class="field"><label>{% bi "Default invoice terms" %}</label><textarea class="kin" name="invoice_terms" rows="3">{{ profile.invoice_terms }}</textarea></div>
+    <div class="field"><label>{% bi "Footer line" %}</label><input class="kin" name="invoice_footer" value="{{ profile.invoice_footer }}"></div>
+    <button class="k-submit" type="submit">{% icon 'approved' 30 %} {% bi "Save business details" %}</button>
+  </form>
+</div>
+{% endblock %}

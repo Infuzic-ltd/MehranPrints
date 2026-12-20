@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Manage Team · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Manage Team" %}{% endblock %}
+{% block subheading %}{{ members|length }} member{{ members|length|pluralize }} · who can see and do what{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:18px;align-items:center">
+  <a class="btn primary" href="{% url 'team_new' %}">{% ui 'user-plus' %} {% bi "Add team member" %}</a>
+  <span class="muted">Admins can do everything. Everyone else only gets the features ticked for them.</span>
+</div>
+<div class="team-grid">
+  {% for m in members %}
+  <div class="card tcard {% if not m.user.is_active %}off{% endif %}">
+    <div class="thead"><span class="avatar lg" style="background:linear-gradient(135deg,{{ m.color }},#6d4bd8)">{{ m.initials }}</span>
+      <div style="min-width:0;flex:1"><h3>{{ m.full_name }}</h3><div class="muted" style="font-size:12.5px">@{{ m.user.username }}{% if m.phone %} · {{ m.phone }}{% endif %}</div></div>
+      {% if m.is_admin %}<span class="chip urgent" style="background:rgba(255,181,71,.15);color:#ffd18c;border-color:rgba(255,181,71,.4)">👑 {% bi "Admin" %}</span>
+      {% elif not m.user.is_active %}<span class="chip ghost">{% bi "Deactivated" %}</span>
+      {% else %}<span class="chip us">{{ m.role_title|default:"Member" }}</span>{% endif %}</div>
+    <div class="tfeat">
+      {% if m.is_admin %}<span class="muted">Full access to all {{ total_features }} features</span>
+      {% else %}{% for g, gi, items in groups %}{% for k, label, hint in items %}{% if k in m.features %}<span class="fchip">{{ label }}</span>{% endif %}{% endfor %}{% endfor %}{% endif %}
+    </div>
+    {% if me.is_admin %}<div class="tcreds">
+      {% include "erp/team/_secret.html" with label="PIN" value=m.pin_plain mask="••••" empty=m.pin_hash|yesno:"set · not recorded,none" %}
+      {% if m.user.has_usable_password %}{% include "erp/team/_secret.html" with label="Password" value=m.password_plain mask="••••••••" empty="set · not recorded" %}{% else %}{% include "erp/team/_secret.html" with label="Password" value="" empty="none · kiosk only" %}{% endif %}
+    </div>{% endif %}
+    <div class="tfoot">
+      <span class="dim">{% if m.user.last_login %}Last seen {{ m.user.last_login|naturaltime }}{% else %}Never signed in{% endif %}{% if not me.is_admin %} · PIN {% if m.pin_hash %}✓{% else %}✗{% endif %}{% endif %}</span>
+      <span class="spacer" style="flex:1"></span>
+      <a class="btn" href="{% url 'team_edit' m.pk %}">{% ui 'edit' %} {% bi "Edit access" %}</a>
+      {% if m.pk != me.pk %}<form method="post" action="{% url 'team_toggle' m.pk %}">{% csrf_token %}<button class="btn">{% if m.user.is_active %}{% bi "Deactivate" %}{% else %}{% bi "Re-activate" %}{% endif %}</button></form>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

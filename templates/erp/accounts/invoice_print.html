@@ -1,0 +1,71 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ inv.number }} · Invoice · {{ profile.name }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
+</head>
+<body class="doc-body"{% if auto_print %} data-autoprint="1"{% endif %}>
+<div class="doc-bar no-print">
+  {% if saved %}<div class="doc-saved">{% icon 'sparkles' 30 %}<div><b>Invoice {{ inv.number }} issued</b><span>{{ inv.customer.name }} · {{ inv.total|rs }}</span></div></div>{% endif %}
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print / Save as PDF</button>
+  <a class="btn" href="{% url 'invoice_detail' inv.pk %}">{% ui 'arrow-left' %} Back to invoice</a>
+</div>
+<div class="a4 invoice">
+  {% if inv.status == 'draft' %}<div class="stamp draft">DRAFT</div>{% elif inv.status == 'void' %}<div class="stamp void">VOID</div>{% elif inv.state == 'paid' %}<div class="stamp paid">PAID</div>{% endif %}
+  <header class="doc-h">
+    <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}">
+      <div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}
+        {% if profile.phone or profile.email %}<span>{{ profile.phone }}{% if profile.phone and profile.email %} · {% endif %}{{ profile.email }}</span>{% endif %}
+        {% if profile.ntn or profile.strn %}<span>{% if profile.ntn %}NTN {{ profile.ntn }}{% endif %}{% if profile.ntn and profile.strn %} · {% endif %}{% if profile.strn %}STRN {{ profile.strn }}{% endif %}</span>{% endif %}</div></div>
+    <div class="doc-title"><h1>{% if inv.tax_rate %}Sales tax invoice{% else %}Invoice{% endif %}</h1><span class="copy">{{ inv.number }}</span></div>
+  </header>
+  <div class="doc-meta">
+    <div><small>Invoice no.</small><b>{{ inv.number }}</b></div>
+    <div><small>Invoice date</small><b>{{ inv.date|date:"j M Y" }}</b></div>
+    <div><small>Due date</small><b>{{ inv.due_date|date:"j M Y"|default:"On receipt" }}</b></div>
+    <div><small>Your PO / ref</small><b>{{ inv.po_ref|default:"–" }}</b></div>
+  </div>
+  <div class="doc-parties">
+    <div><small>Bill to</small><b>{{ inv.customer.name }}</b>{% if inv.customer.contact_person %}<span>Attn: {{ inv.customer.contact_person }}</span>{% endif %}<span>{{ inv.customer.address }}{% if inv.customer.address and inv.customer.city %}, {% endif %}{{ inv.customer.city }}</span></div>
+    <div class="amount-due"><small>{% if inv.state == 'paid' %}Amount paid{% else %}Amount due{% endif %}</small><b>{% if inv.state == 'paid' %}{{ inv.total|rs }}{% else %}{{ inv.balance|default:inv.total|rs }}{% endif %}</b>{% if inv.due_date and inv.state != 'paid' %}<span>by {{ inv.due_date|date:"j F Y" }}</span>{% endif %}</div>
+  </div>
+  <table class="doc-table">
+    <thead><tr><th style="width:26px">#</th><th>Description</th><th style="text-align:right">Qty (pcs)</th><th style="text-align:right">Rate (Rs)</th><th style="text-align:right">Amount (Rs)</th></tr></thead>
+    <tbody>
+    {% for l in inv.lines.all %}
+    <tr><td>{{ forloop.counter }}</td><td><b>{{ l.description }}</b>{% if l.detail %}<br>{{ l.detail }}{% endif %}</td>
+      <td style="text-align:right">{{ l.qty|intcomma }}</td><td style="text-align:right">{{ l.rate|money }}</td><td style="text-align:right"><b>{{ l.amount|money }}</b></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="doc-bottom">
+    <div class="doc-words"><small>Amount in words</small><b>{{ inv.total|in_words }}</b>{% if inv.notes %}<p>{{ inv.notes }}</p>{% endif %}</div>
+    <div class="doc-totals">
+      <div><span>Subtotal</span><b>{{ inv.subtotal|rs }}</b></div>
+      {% if inv.discount %}<div><span>Discount</span><b>−{{ inv.discount|rs }}</b></div>{% endif %}
+      {% if inv.tax_rate %}<div><span>Sales tax {{ inv.tax_rate|floatformat:"-2" }}%</span><b>{{ inv.tax|rs }}</b></div>{% endif %}
+      <div class="grand"><span>Total</span><span>{{ inv.total|rs }}</span></div>
+      {% if inv.paid %}<div><span>Paid</span><b>−{{ inv.paid|rs }}</b></div><div class="baldue"><span>Balance due</span><b>{{ inv.balance|rs }}</b></div>{% endif %}
+    </div>
+  </div>
+  {% if bank and inv.state != 'paid' %}
+  <div class="doc-bank">
+    <div><h4>Pay by bank transfer</h4>
+      <dl><dt>Bank</dt><dd>{{ bank.bank_name }}{% if bank.branch %} · {{ bank.branch }}{% endif %}</dd>
+        <dt>Account title</dt><dd>{{ bank.account_title }}</dd>
+        {% if bank.account_number %}<dt>Account no.</dt><dd>{{ bank.account_number }}</dd>{% endif %}
+        {% if bank.iban %}<dt>IBAN</dt><dd class="mono">{{ bank.iban }}</dd>{% endif %}
+        {% if bank.swift %}<dt>SWIFT</dt><dd>{{ bank.swift }}</dd>{% endif %}
+        <dt>Reference</dt><dd>{{ inv.number }}</dd></dl></div>
+    {% if bank.qr_image %}<div class="doc-qr"><img src="{{ bank.qr_image.url }}" alt="Payment QR"><small>Scan to pay</small></div>
+    {% elif qr_text %}<div class="doc-qr">{% qr_svg qr_text 3 %}<small>Scan for bank details</small></div>{% endif %}
+  </div>
+  {% endif %}
+  <div class="doc-terms">
+    <div>{% if inv.terms %}<h4>Terms</h4><p>{{ inv.terms }}</p>{% endif %}</div>
+    <div class="doc-sign" style="grid-template-columns:1fr;margin-top:40px"><div><span></span>For {{ profile.name }}{% if inv.created_by %} – <b>{{ inv.created_by }}</b>{% endif %}</div></div>
+  </div>
+  {% if profile.invoice_footer %}<div class="doc-footer">{{ profile.invoice_footer }}</div>{% endif %}
+</div>
+<script src="{% static 'erp/js/app.js' %}"></script>
+</body></html>

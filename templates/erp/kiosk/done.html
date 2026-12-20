@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block kiosk %}
+<div class="done-wrap"><div>
+  {% icon 'done' 150 %}
+  <h1>Done! {{ msg }}</h1>
+  <div class="urdu">شاباش! محفوظ ہوگیا</div>
+  {% if o %}<p>{{ o.job_no }} · {{ o.design_name }} is now at <b>{{ o.stage_meta.label }}</b></p>{% endif %}
+  <div style="display:flex;gap:12px;justify-content:center;margin-top:18px">
+    <a class="k-back big" data-autoreturn href="{% url 'kiosk' %}">{% ui 'layout-dashboard' %} Back to home</a>
+    {% if o %}<a class="k-back big" href="{% url 'kiosk_job' o.pk %}">Open job {% ui 'arrow-right' %}</a>{% endif %}
+  </div>
+  <div class="bar"><span style="width:100%"></span></div>
+  <p style="font-size:13px;margin-top:8px">Returning home automatically…</p>
+</div></div>
+{% endblock %}

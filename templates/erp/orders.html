@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block heading %}{% bi "All Jobs" %}{% endblock %}
+{% block subheading %}{{ orders|length }} job{{ orders|length|pluralize }}{% if q %} matching “{{ q }}”{% endif %}{% endblock %}
+{% block content %}
+<div class="filters">
+  <a href="{% url 'orders' %}" class="{% if not st %}on{% endif %}">{% bi "All" %}</a>
+  <a href="?stage=active" class="{% if st == 'active' %}on{% endif %}">{% bi "Active" %}</a>
+  {% for k, label, urdu, ic, owner in stages %}<a href="?stage={{ k }}" class="{% if st == k %}on{% endif %}">{{ label }} <span class="urdu ur-sub">{{ urdu }}</span></a>{% endfor %}
+</div>
+<div class="card" style="padding:6px 8px;overflow-x:auto">
+<table class="table">
+  <thead><tr><th>{% bi "Job" %}</th><th>{% bi "Design" %}</th><th>{% bi "Customer" %}</th><th>{% bi "Product · Technique" %}</th><th>{% bi "Inks" %}</th><th>{% bi "Qty" %}</th><th>{% bi "Progress" %}</th><th>{% bi "Stage" %}</th><th>{% bi "Due" %}</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+  <tr onclick="location.href='{% url 'order_detail' o.pk %}'" style="cursor:pointer">
+    <td class="job">{{ o.job_no }}</td>
+    <td><div style="display:flex;gap:10px;align-items:center">{% include "erp/_art.html" %}<div><b>{{ o.design_name }}</b><div class="dim" style="font-size:12px">{{ o.style_ref }} · {{ o.print_position }}</div></div></div></td>
+    <td>{{ o.customer.name }}</td>
+    <td><span style="display:inline-flex;gap:6px;align-items:center">{% icon o.product_type.icon 20 %}{{ o.product_type.name }}</span><div class="dim" style="font-size:12px">{{ o.technique.name }}</div></td>
+    <td>{% include "erp/_swatches.html" %}</td>
+    <td class="num">{{ o.quantity|intcomma }}</td>
+    <td style="width:120px"><div class="bar thin"><span style="width:{{ o.progress_pct }}%"></span></div><div class="dim num" style="font-size:11px;margin-top:4px">{{ o.progress_pct }}% printed</div></td>
+    <td>{% include "erp/_stagechip.html" %}</td>
+    <td>{% if o.is_late %}<span class="chip urgent">{{ o.days_late }}d late</span>{% else %}{{ o.due_date|date:"j M"|default:"–" }}{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="9" class="muted" style="text-align:center;padding:40px">{% bi "No jobs found." %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

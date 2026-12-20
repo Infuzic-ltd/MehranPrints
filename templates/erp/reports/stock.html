@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Stock report · Mehran Prints{% endblock %}
+{% block bodyclass %}rpt-page{% endblock %}
+{% block heading %}<a href="{% url 'reports' %}" class="dim" style="font-weight:500">{% bi "Reports" %} /</a> {% bi "Stock" %}{% endblock %}
+{% block subheading %}Customer goods: bulk received, printed, delivered, and what is lying on the floor{% endblock %}
+{% block content %}
+{% include "erp/reports/_range.html" %}
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--amber)">{% icon 'stock' 34 %}<span class="label">{% bi "Received in these dates" %}</span><span class="value">{{ sum.p_received|intcomma }}</span><span class="foot">{{ lot_count }} lot{{ lot_count|pluralize }}</span></div>
+  <div class="card kpi" style="--tone:var(--blue)">{% icon 'production' 34 %}<span class="label">{% bi "Printed in these dates" %}</span><span class="value">{{ sum.p_printed|intcomma }}</span><span class="foot">pieces</span></div>
+  <div class="card kpi" style="--tone:var(--green)">{% icon 'delivery' 34 %}<span class="label">{% bi "Delivered in these dates" %}</span><span class="value">{{ sum.p_delivered|intcomma }}</span><span class="foot">pieces</span></div>
+  <div class="card kpi" style="--tone:var(--violet)">{% icon 'warning' 34 %}<span class="label">{% bi "On the floor now" %}</span><span class="value">{{ sum.on_floor|intcomma }}</span><span class="foot">unprinted · {{ sum.to_dispatch|intcomma }} printed, not sent</span></div>
+</section>
+<section class="card mt" style="padding:6px 8px">
+  <table class="table rpt">
+    <thead><tr><th>{% bi "Job" %}</th><th>{% bi "Customer" %}</th><th style="text-align:right">{% bi "Ordered" %}</th><th style="text-align:right">{% bi "Received" %}</th><th style="text-align:right">{% bi "Printed" %}</th><th style="text-align:right">{% bi "Rejected" %}</th><th style="text-align:right">{% bi "Delivered" %}</th><th style="text-align:right">{% bi "Unprinted on floor" %}</th><th style="text-align:right">{% bi "Ready, not sent" %}</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><a href="{% url 'order_detail' r.o.pk %}"><b>{{ r.o.job_no }}</b></a> · {{ r.o.design_name|truncatechars:24 }}<div>{% include "erp/_stagechip.html" with o=r.o %}</div></td>
+      <td class="dim">{{ r.o.customer.name }}<div style="font-size:12px">{{ r.o.product_type }}</div></td>
+      <td class="num" style="text-align:right">{{ r.ordered|intcomma }}</td>
+      <td class="num" style="text-align:right">{{ r.received|intcomma }}{% if r.p_received %}<div class="in" style="font-size:11px">+{{ r.p_received|intcomma }} now</div>{% endif %}</td>
+      <td class="num" style="text-align:right">{{ r.printed|intcomma }}{% if r.p_printed %}<div class="dim" style="font-size:11px">+{{ r.p_printed|intcomma }} now</div>{% endif %}</td>
+      <td class="num" style="text-align:right">{{ r.rejected|intcomma }}</td>
+      <td class="num" style="text-align:right">{{ r.delivered|intcomma }}{% if r.p_delivered %}<div class="dim" style="font-size:11px">+{{ r.p_delivered|intcomma }} now</div>{% endif %}</td>
+      <td class="num" style="text-align:right"><b>{{ r.on_floor|intcomma }}</b></td>
+      <td class="num" style="text-align:right"><b>{{ r.to_dispatch|intcomma }}</b></td></tr>
+    {% empty %}<tr><td colspan="9"><div class="empty slim"><div class="dim">No customer stock moved in these dates.</div></div></td></tr>{% endfor %}</tbody>
+    {% if rows %}<tfoot><tr><td colspan="7"><b>{% bi "Total" %}</b></td><td class="num" style="text-align:right"><b>{{ sum.on_floor|intcomma }}</b></td><td class="num" style="text-align:right"><b>{{ sum.to_dispatch|intcomma }}</b></td></tr></tfoot>{% endif %}
+  </table>
+</section>
+{% if lots %}<section class="card mt">
+  <div class="card-h">{% icon 'stock' 24 %}<h3>{% bi "Lots received in these dates" %}</h3></div>
+  {% for l in lots %}<a class="line-row" href="{% url 'order_detail' l.order.pk %}"><div><b>{{ l.order.job_no }}</b> · lot {{ l.lot_no }}<small>{{ l.received_at|date:"j M Y, g:i A" }} · {{ l.order.customer.name }}</small></div><span class="money">{{ l.qty|intcomma }} pcs</span></a>{% endfor %}
+</section>{% endif %}
+{% endblock %}

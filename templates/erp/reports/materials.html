@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Raw material report · Mehran Prints{% endblock %}
+{% block bodyclass %}rpt-page{% endblock %}
+{% block heading %}<a href="{% url 'reports' %}" class="dim" style="font-weight:500">{% bi "Reports" %} /</a> {% bi "Raw material" %}{% endblock %}
+{% block subheading %}Opening, received, issued and closing stock for every material{% if money %} · value at average cost{% endif %}{% endblock %}
+{% block content %}
+{% include "erp/reports/_range.html" %}
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--green)">{% icon 'delivery' 34 %}<span class="label">{% bi "Deliveries" %}</span><span class="value">{{ tot.receipts }}</span><span class="foot">{% if money %}worth {{ tot.rec_value|rs:0 }}{% else %}received{% endif %}</span></div>
+  <div class="card kpi" style="--tone:var(--orange)">{% icon 'design' 34 %}<span class="label">{% bi "Issues" %}</span><span class="value">{{ tot.issues }}</span><span class="foot">{% if money %}cost {{ tot.iss_value|rs:0 }}{% else %}taken out{% endif %}</span></div>
+  <div class="card kpi" style="--tone:var(--blue)">{% icon 'money-bag' 34 %}<span class="label">{% if money %}{% bi "Closing value" %}{% else %}{% bi "Materials" %}{% endif %}</span><span class="value {% if money %}money sm{% endif %}">{% if money %}{{ tot.value|rs:0 }}{% else %}{{ rows|length }}{% endif %}</span><span class="foot">on {{ end|date:"j M" }}</span></div>
+  <div class="card kpi" style="--tone:{% if tot.low %}var(--red){% else %}var(--green){% endif %}">{% icon 'warning' 34 %}<span class="label">{% bi "Running low" %}</span><span class="value">{{ tot.low }}</span><span class="foot">at the end of these dates</span></div>
+</section>
+<section class="card mt" style="padding:6px 8px">
+  <table class="table rpt">
+    <thead><tr><th>{% bi "Material" %}</th><th>{% bi "Unit" %}</th><th style="text-align:right">{% bi "Opening" %}</th><th style="text-align:right">{% bi "Received" %}</th><th style="text-align:right">{% bi "Issued" %}</th><th style="text-align:right">{% bi "Closing" %}</th>{% if money %}<th style="text-align:right">{% bi "Avg cost" %}</th><th style="text-align:right">{% bi "Value" %}</th>{% endif %}</tr></thead>
+    <tbody>{% for r in rows %}{% ifchanged r.m.kind %}<tr class="day-row"><td colspan="{% if money %}8{% else %}6{% endif %}">{{ r.m.meta.label }} <span class="urdu ur-sub">{{ r.m.meta.urdu }}</span></td></tr>{% endifchanged %}<tr>
+      <td>{% icon r.m.icon 22 %} <a href="{% url 'material_card' r.m.pk %}?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}"><b>{{ r.m.name }}</b></a>{% if r.m.urdu %} <span class="urdu ur-sub">{{ r.m.urdu }}</span>{% endif %}{% if r.low %} <span class="chip urgent">low</span>{% endif %}</td>
+      <td class="dim">{{ r.m.get_unit_display }}</td>
+      <td class="num" style="text-align:right">{{ r.opening|qty }}</td>
+      <td class="num in" style="text-align:right">{% if r.received %}+{{ r.received|qty }}{% else %}<span class="dim">–</span>{% endif %}</td>
+      <td class="num out" style="text-align:right">{% if r.issued %}−{{ r.issued|qty }}{% else %}<span class="dim">–</span>{% endif %}</td>
+      <td class="num" style="text-align:right"><b>{{ r.closing|qty }}</b></td>
+      {% if money %}<td class="num" style="text-align:right">{% if r.avg %}{{ r.avg|money }}{% else %}–{% endif %}</td><td class="num" style="text-align:right">{{ r.value|money }}</td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="8"><div class="empty slim"><div class="dim">No materials set up yet.</div></div></td></tr>{% endfor %}</tbody>
+    {% if money and rows %}<tfoot><tr><td colspan="7"><b>{% bi "Total stock value" %}</b></td><td class="num" style="text-align:right"><b>{{ tot.value|money }}</b></td></tr></tfoot>{% endif %}
+  </table>
+</section>
+{% if money %}
+<div class="grid g-1-1 mt">
+  <section class="card">
+    <div class="card-h">{% icon 'clipboard' 24 %}<h3>{% bi "Material cost by job" %}</h3></div>
+    {% for o, x in by_job %}<a class="line-row" href="{% url 'order_detail' o.pk %}#cost"><div><b>{{ o.job_no }}</b> · {{ o.design_name }}<small>{{ o.customer.name }} · {{ x.lines }} issue{{ x.lines|pluralize }}</small></div><span class="money">{{ x.cost|rs:0 }}</span></a>
+    {% empty %}<div class="dim">No material issued to jobs in these dates.</div>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-h">{% icon 'design' 24 %}<h3>{% bi "Used by kind" %}</h3></div>
+    {% for k in by_kind %}<div class="line-row">{% icon k.icon 28 %}<div><b>{{ k.label }}</b> <span class="urdu ur-sub">{{ k.urdu }}</span><small>{{ k.qty }} issue{{ k.qty|pluralize }}</small></div><span class="money">{{ k.cost|rs:0 }}</span></div>
+    {% empty %}<div class="dim">Nothing issued in these dates.</div>{% endfor %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

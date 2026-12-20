@@ -1,0 +1,7 @@
+{% load erp_extras %}{% include "erp/_appbtns.html" %}<details class="usermenu k-user">
+  <summary><span class="avatar" style="background:linear-gradient(135deg,{{ me.color }},#6d4bd8)">{{ me.initials }}</span><span class="un"><b>{{ me.full_name }}</b><small>{% if me.is_admin %}👑 Admin{% else %}{{ me.role_title|default:"Team member" }}{% endif %}</small></span></summary>
+  <div class="menu">
+    {% if 'dashboard' in can %}<a href="{% url 'dashboard' %}">{% ui 'layout-dashboard' %} Manager view</a>{% endif %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<input type="hidden" name="kiosk" value="1"><button>{% ui 'logout' %} Sign out · <span class="urdu" style="font-size:13px">لاگ آؤٹ</span></button></form>
+  </div>
+</details>

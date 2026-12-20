@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Expenses · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'accounts' %}" class="dim" style="font-weight:500">{% bi "Accounts" %} /</a> {% bi "Daily expenses" %}{% endblock %}
+{% block subheading %}{% if start %}{{ start|date:"j M" }}{% if end != start %} – {{ end|date:"j M Y" }}{% else %} {{ start|date:"Y" }}{% endif %}{% else %}All time{% endif %} · {{ count }} entr{{ count|pluralize:"y,ies" }} · {{ total|rs }}{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'expenses' in can %}<a class="btn primary" href="{% url 'kiosk_expense' %}?back={{ request.get_full_path|urlencode }}">{% ui 'plus' %} {% bi "Add expense" %}</a>{% endif %}
+  {% include "erp/accounts/_period.html" %}
+  <form class="search" style="margin-left:auto">{% ui 'search' %}<input type="hidden" name="period" value="{{ period }}"><input name="q" value="{{ q }}" placeholder="Paid to, description, EXP no…"></form>
+</div>
+<div class="grid g-2-1">
+  <section class="card" style="padding:6px 8px">
+    <table class="table">
+      <thead><tr><th>{% bi "What for" %}</th><th>{% bi "Paid to" %}</th><th>{% bi "From · by" %}</th><th style="text-align:right">{% bi "Amount" %}</th><th></th></tr></thead>
+      <tbody>
+      {% for e in expenses %}
+      {% ifchanged e.date %}<tr class="day-row"><td colspan="5">{{ e.date|naturalday:"l, j F" }}</td></tr>{% endifchanged %}
+      <tr>
+        <td><div style="display:flex;gap:10px;align-items:center">{% icon e.category.icon 28 %}<div><b>{{ e.category.name }}</b><div class="dim" style="font-size:12px">{{ e.expense_no }}{% if e.description %} · {{ e.description }}{% endif %}</div>{% if e.order %}<a class="dim" style="font-size:12px" href="{% url 'order_detail' e.order.pk %}">{{ e.order.job_no }}</a>{% endif %}</div></div></td>
+        <td>{{ e.paid_to|default:"–" }}</td>
+        <td class="dim" style="font-size:13px">{{ e.account }}{% if e.member %}<div style="font-size:12px">by {{ e.member }}</div>{% endif %}</td>
+        <td class="num" style="text-align:right;white-space:nowrap"><b>{{ e.amount|money }}</b></td>
+        <td style="white-space:nowrap">{% if e.receipt %}<a href="{{ e.receipt.url }}" target="_blank" title="Receipt photo">{% ui 'photo' %}</a>{% endif %}
+          {% if can.admin %}<form method="post" action="{% url 'expense_delete' e.pk %}" style="display:inline" onsubmit="return confirm('Delete {{ e.expense_no }}?')">{% csrf_token %}<input type="hidden" name="back" value="{{ request.get_full_path }}"><button class="icon-link" title="Delete">{% ui 'trash' %}</button></form>{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5"><div class="empty">{% icon 'money-with-wings' 80 %}<div>{% bi "No expenses in this period." %}</div></div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <aside class="grid" style="gap:18px;align-content:start">
+    <section class="card">
+      <div class="card-h"><h3>{% bi "By category" %}</h3><span class="spacer"></span><b class="money">{{ total|rs:0 }}</b></div>
+      <div class="cat-bars">
+      {% for c in by_cat %}<a class="cat-bar {% if category.pk == c.category__pk %}on{% endif %}" href="?period={{ period }}&category={{ c.category__pk }}">{% icon c.category__icon 26 %}<span class="nm">{{ c.category__name }}</span>
+        <span class="track"><i style="width:{{ c.pct }}%;background:{{ c.category__color }}"></i></span><b class="money">{{ c.s|rs:0 }}</b></a>
+      {% empty %}<div class="dim">{% bi "Nothing yet." %}</div>{% endfor %}
+      </div>
+      {% if category %}<a class="dim" href="?period={{ period }}" style="font-size:12px">{% bi "Show all categories" %}</a>{% endif %}
+    </section>
+    <section class="card">
+      <div class="card-h"><h3>{% bi "Paid from" %}</h3></div>
+      <div class="filters" style="margin:0;flex-wrap:wrap">
+        <a href="?period={{ period }}" class="{% if not account %}on{% endif %}">{% bi "All" %}</a>
+        {% for a in accounts %}<a href="?period={{ period }}&account={{ a.pk }}" class="{% if account == a %}on{% endif %}">{{ a.name }}</a>{% endfor %}
+      </div>
+    </section>
+    {% if by_day|length > 1 %}<section class="card">
+      <div class="card-h"><h3>{% bi "Day by day" %}</h3></div>
+      {% for d in by_day %}<div class="line-row slim"><div>{{ d.date|date:"D j M" }}</div><span class="money">{{ d.s|rs:0 }}</span></div>{% endfor %}
+    </section>{% endif %}
+  </aside>
+</div>
+{% endblock %}

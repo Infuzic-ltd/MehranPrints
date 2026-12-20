@@ -1,0 +1,5 @@
+{% load erp_extras %}<div class="appbtns">
+  {% if kiosk or request.session.kiosk_mode %}<button type="button" class="app-btn" data-osk aria-pressed="false" title="Show a big on-screen keyboard when you tap a text box">{% ui 'keyboard' %}<span>Keyboard</span><span class="osk-state">Off</span></button>{% endif %}
+  <button type="button" class="app-btn" data-install hidden title="Install Mehran Prints as an app on this device">{% ui 'download' %}<span>Install app</span></button>
+  <button type="button" class="app-btn" data-fullscreen hidden title="Full screen"><span class="fs-enter">{% ui 'maximize' %}<span>Full screen</span></span><span class="fs-exit">{% ui 'minimize' %}<span>Exit full screen</span></span></button>
+</div>

@@ -1,0 +1,4 @@
+{% comment %}Searchable team-member dropdown. Params: name, team, selected (member){% endcomment %}
+<select class="combo" name="{{ name }}" data-placeholder="Search team member…">
+  {% for t in team %}<option value="{{ t.pk }}" data-color="{{ t.color }}" data-initials="{{ t.initials }}" data-sub="{{ t.role_title }}" {% if t.pk == selected.pk %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+</select>

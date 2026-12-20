@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block title %}{% if member %}Edit {{ member.full_name }}{% else %}Add team member{% endif %} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'team' %}" class="dim" style="font-weight:500">{% bi "Team" %} /</a> {% if member %}{{ member.full_name }}{% else %}{% bi "Add team member" %}{% endif %}{% endblock %}
+{% block subheading %}{% if member %}Change details, PIN or access{% else %}Onboard a new person and tick exactly what they may use{% endif %}{% endblock %}
+{% block content %}
+<form method="post" id="teamForm" class="team-form">{% csrf_token %}
+  <div class="card">
+    <div class="card-h">{% icon 'person' 26 %}<h3>{% bi "Details" %}</h3></div>
+    <div class="field"><label for="full_name">{% bi "Full name" %}</label><input class="kin" id="full_name" name="full_name" value="{{ data.full_name|default:'' }}" required>{% if errors.full_name %}<div class="ferr">{{ errors.full_name }}</div>{% endif %}</div>
+    <div class="field"><label for="username">{% bi "Username" %} <span class="dim" style="font-weight:500;font-size:12px;margin-left:auto">for manager sign-in</span></label><input class="kin" id="username" name="username" value="{{ data.username|default:'' }}" autocapitalize="off" required>{% if errors.username %}<div class="ferr">{{ errors.username }}</div>{% endif %}</div>
+    <div class="grid g-1-1" style="gap:12px">
+      <div class="field"><label for="role_title">{% bi "Job title" %}</label><input class="kin" id="role_title" name="role_title" value="{{ data.role_title|default:'' }}" placeholder="Machine Operator"></div>
+      <div class="field"><label for="phone">{% bi "Phone" %}</label><input class="kin" id="phone" name="phone" value="{{ data.phone|default:'' }}" placeholder="0300 1234567"></div></div>
+    <div class="grid g-1-1" style="gap:12px">
+      <div class="field"><label for="pin">{% bi "Kiosk PIN" %} {% if member %}<span class="dim" style="font-weight:500;font-size:12px;margin-left:auto">blank = keep</span>{% endif %}</label><input class="kin" id="pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 digits" autocomplete="off" title="Exactly 4 digits">{% if errors.pin %}<div class="ferr">{{ errors.pin }}</div>{% endif %}{% if member and me.is_admin %}<div class="cur-secret">Current {% include "erp/team/_secret.html" with label="" value=member.pin_plain mask="••••" empty=member.pin_hash|yesno:"set · not recorded,none" %}</div>{% endif %}</div>
+      <div class="field"><label for="password">{% bi "Password" %} <span class="dim" style="font-weight:500;font-size:12px;margin-left:auto">optional</span></label><input class="kin" id="password" name="password" type="password" autocomplete="new-password" placeholder="{% if member %}blank = keep{% else %}for web sign-in{% endif %}">{% if errors.password %}<div class="ferr">{{ errors.password }}</div>{% endif %}{% if member and me.is_admin %}<div class="cur-secret">Current {% if member.user.has_usable_password %}{% include "erp/team/_secret.html" with label="" value=member.password_plain mask="••••••••" empty="set · not recorded" %}{% else %}{% include "erp/team/_secret.html" with label="" value="" empty="none · kiosk only" %}{% endif %}</div>{% endif %}</div></div>
+    <div class="helpbox">{% icon 'key' 36 %}<div>Floor staff sign in at the kiosk with <b>name + PIN</b>. A password is only needed for signing in on an office computer.</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">{% icon 'shield' 26 %}<h3>{% bi "Access" %}</h3><span class="spacer"></span><span class="muted" id="featCount"></span></div>
+    <div class="flabel" style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:8px">{% bi "Quick presets – then fine-tune the boxes" %}</div>
+    <div class="presets">{% for name, p in presets.items %}{% if not p.admin or can_make_admin %}<button type="button" class="preset" data-role="{{ name }}" data-preset='{"admin": {{ p.admin|yesno:"true,false" }}, "features": [{% for f in p.features %}"{{ f }}"{% if not forloop.last %},{% endif %}{% endfor %}]}'>{% if p.admin %}👑 {% endif %}{{ name }}</button>{% endif %}{% endfor %}</div>
+    {% if can_make_admin %}
+    <label class="admin-toggle"><input type="checkbox" id="is_admin" name="is_admin" value="1" {% if data.is_admin %}checked{% endif %}>
+      <span>{% icon 'admin' 34 %}<span><b>{% bi "Make admin" %}</b><small>Full access to everything, now and for features added later</small></span></span></label>
+    {% if errors.is_admin %}<div class="ferr">{{ errors.is_admin }}</div>{% endif %}{% endif %}
+    {% if errors.features %}<div class="ferr">{{ errors.features }}</div>{% endif %}
+    <div class="admin-note">👑 Admins automatically get every feature below.</div>
+    {% for g, gicon, items in groups %}{% with gi=forloop.counter %}
+    <div class="fgroup">
+      <div class="fgroup-h">{% ui gicon %}<b>{{ g }}</b><button type="button" class="link-btn" data-group-all="{{ gi }}">{% bi "Select all" %}</button></div>
+      <div class="fgrid">
+        {% for k, label, hint in items %}
+        <label class="fbox {% if k not in grantable %}locked{% endif %}"><input type="checkbox" name="features" value="{{ k }}" data-group="{{ gi }}" {% if k in data.features %}checked{% endif %} {% if k not in grantable %}disabled{% endif %}>
+          <span><b>{{ label }}</b><small>{% if k not in grantable %}🔒 You can't grant this{% else %}{{ hint }}{% endif %}</small></span></label>
+        {% endfor %}
+      </div>
+    </div>{% endwith %}{% endfor %}
+    <div class="submit-bar" style="margin-top:18px"><a class="btn" href="{% url 'team' %}" style="padding:18px 22px">{% bi "Cancel" %}</a>
+      <button class="k-submit" type="submit" style="padding:16px">{% icon 'approved' 28 %} {% if member %}{% bi "Save changes" %}{% else %}{% bi "Add to team" %}{% endif %}</button></div>
+  </div>
+</form>
+{% endblock %}

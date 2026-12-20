@@ -1,0 +1,20 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>No connection · Mehran Prints</title>
+  <link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+</head>
+<body>
+  <div class="offline-wrap">
+    <img class="logo-big" src="{% static 'erp/img/logo-mark.png' %}" alt="Mehran Prints">
+    <h1>No connection to the factory server</h1>
+    <p class="muted">Check the Wi-Fi. This screen retries by itself every 10 seconds.</p>
+    <div class="urdu" style="font-size:20px;color:var(--muted)">سرور سے رابطہ نہیں ہو رہا · وائی فائی چیک کریں</div>
+    <button class="btn primary" type="button" onclick="location.href='/kiosk/'">Try again · دوبارہ کوشش کریں</button>
+  </div>
+  <script>setInterval(() => fetch('/kiosk/login/', { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.ok) location.href = '/kiosk/'; }).catch(() => {}), 10000);</script>
+</body>
+</html>

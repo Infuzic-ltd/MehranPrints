@@ -1,0 +1,4 @@
+{% load erp_extras %}{% comment %}Period tabs. Params: periods, period, extra (querystring without period){% endcomment %}
+<div class="filters" style="margin:0">
+  {% for k, label in periods %}<a href="?period={{ k }}{{ extra }}" class="{% if period == k %}on{% endif %}">{% bi label %}</a>{% endfor %}
+</div>

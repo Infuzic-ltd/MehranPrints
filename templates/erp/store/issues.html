@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Material issued · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'store' %}" class="dim" style="font-weight:500">{% bi "Store" %} /</a> {% bi "Material issued" %}{% endblock %}
+{% block subheading %}Everything taken out of the store · for which job, on which machine, by whom{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'store_issue' in can or 'issue_material' in can %}<a class="btn green" href="{% url 'kiosk_issue' %}?back={{ request.path|urlencode }}">{% ui 'package' %} {% bi "Issue material" %}</a>{% endif %}
+  {% include "erp/accounts/_period.html" %}
+  <form class="search" style="margin-left:auto">{% ui 'search' %}<input type="hidden" name="period" value="{{ period }}"><input name="q" value="{{ q }}" placeholder="Material, job, design, note…"></form>
+</div>
+{% if material %}<div class="msg info" style="margin-bottom:14px">Showing <b>{{ material.name }}</b> only · <a href="?period={{ period }}">all materials</a></div>{% endif %}
+<div class="card" style="padding:6px 8px">
+<table class="table">
+  <thead><tr><th>{% bi "Date" %}</th><th>{% bi "Material" %}</th><th style="text-align:right">{% bi "Quantity" %}</th><th>{% bi "Job" %}</th><th>{% bi "Machine" %}</th><th>{% bi "Issued by" %}</th>{% if money %}<th style="text-align:right">{% bi "Cost" %}</th>{% endif %}<th></th></tr></thead>
+  <tbody>{% for i in issues %}<tr>
+    <td>{{ i.date|date:"j M Y" }}<div class="dim" style="font-size:11px">{{ i.issue_no }}</div></td>
+    <td>{% icon i.material.icon 22 %} <a href="?material={{ i.material.pk }}&period={{ period }}"><b>{{ i.material.name }}</b></a>{% if i.note %}<div class="dim" style="font-size:12px">{{ i.note }}</div>{% endif %}</td>
+    <td class="num" style="text-align:right"><b>{{ i.qty|qty }}</b> {{ i.material.get_unit_display }}</td>
+    <td>{% if i.order %}<a href="{% url 'order_detail' i.order.pk %}">{{ i.order.job_no }}</a><div class="dim" style="font-size:12px">{{ i.order.design_name|truncatechars:26 }}</div>{% else %}<span class="dim">general</span>{% endif %}</td>
+    <td class="dim">{{ i.machine|default:"–" }}</td>
+    <td class="dim">{{ i.member|default:"–" }}</td>
+    {% if money %}<td class="num" style="text-align:right">{% if i.cost_pending %}<span class="dim">pending</span>{% else %}{{ i.cost|money }}{% endif %}</td>{% endif %}
+    <td>{% if me.is_admin %}<form method="post" action="{% url 'issue_delete' i.pk %}" onsubmit="return confirm('Delete this issue? The quantity goes back into stock.')">{% csrf_token %}<input type="hidden" name="back" value="{{ request.get_full_path }}"><button class="btn sm" title="Delete">{% ui 'trash' %}</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="8"><div class="empty">{% icon 'design' 80 %}<div>Nothing issued in this period.</div></div></td></tr>{% endfor %}</tbody>
+  {% if money and issues %}<tfoot><tr><td colspan="6"><b>{% bi "Total cost" %}</b></td><td class="num" style="text-align:right"><b>{{ total_cost|money }}</b></td><td></td></tr></tfoot>{% endif %}
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Samples report · Mehran Prints{% endblock %}
+{% block bodyclass %}rpt-page{% endblock %}
+{% block heading %}<a href="{% url 'reports' %}" class="dim" style="font-weight:500">{% bi "Reports" %} /</a> {% bi "Samples" %}{% endblock %}
+{% block subheading %}Sample rounds sent, approved or sent back, and how long customers take to decide{% endblock %}
+{% block content %}
+{% include "erp/reports/_range.html" %}
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--blue)">{% icon 'tshirt' 34 %}<span class="label">{% bi "Rounds printed" %}</span><span class="value">{{ kpi.sent }}</span><span class="foot">{{ kpi.pieces|intcomma }} sample pieces</span></div>
+  <div class="card kpi" style="--tone:var(--green)">{% icon 'approved' 34 %}<span class="label">{% bi "Approved" %}</span><span class="value">{{ kpi.approved }}</span><span class="foot">{% if kpi.first_time_pct is not None %}{{ kpi.first_time_pct }}% on the first round{% else %}&nbsp;{% endif %}</span></div>
+  <div class="card kpi" style="--tone:var(--red)">{% icon 'resample' 34 %}<span class="label">{% bi "Resample asked" %}</span><span class="value">{{ kpi.resample }}</span><span class="foot">sent back with comments</span></div>
+  <div class="card kpi" style="--tone:var(--amber)">{% icon 'waiting' 34 %}<span class="label">{% bi "Days to approve" %}</span><span class="value">{{ kpi.avg_days|default_if_none:"–" }}</span><span class="foot">{{ kpi.waiting }} waiting with customers now</span></div>
+</section>
+<div class="grid g-2-1 mt">
+  <section class="card" style="padding:6px 8px">
+    <div class="card-h" style="padding:10px 10px 0">{% icon 'tshirt' 24 %}<h3>{% bi "Rounds in these dates" %}</h3></div>
+    <table class="table rpt">
+      <thead><tr><th>{% bi "Printed" %}</th><th>{% bi "Job" %}</th><th>{% bi "Round" %}</th><th>{% bi "Press" %}</th><th>{% bi "Sent" %}</th><th>{% bi "Decision" %}</th><th>{% bi "Comments" %}</th></tr></thead>
+      <tbody>{% for s in rounds %}<tr>
+        <td>{{ s.created_at|date:"j M" }}</td>
+        <td><a href="{% url 'order_detail' s.order.pk %}"><b>{{ s.order.job_no }}</b></a><div class="dim" style="font-size:12px">{{ s.order.customer.name }}</div></td>
+        <td class="num">#{{ s.round_no }}</td><td class="dim">{{ s.press|default:"–" }}</td>
+        <td>{{ s.dispatched_at|date:"j M"|default:"–" }}</td>
+        <td>{% if s.status == 'approved' %}<span class="chip done">✓ Approved</span>{% elif s.status == 'resample' %}<span class="chip urgent">↻ Resample</span>{% else %}<span class="chip customer">⏳ Waiting</span>{% endif %}{% if s.decided_at %}<div class="dim" style="font-size:11px">{{ s.decided_at|date:"j M" }}</div>{% endif %}</td>
+        <td class="dim" style="font-size:12px">{{ s.comments|truncatechars:60|default:"" }}</td></tr>
+      {% empty %}<tr><td colspan="7"><div class="empty slim"><div class="dim">No sample rounds in these dates.</div></div></td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <aside>
+    <section class="card" style="padding:6px 8px">
+      <div class="card-h" style="padding:10px 10px 0">{% icon 'exporter' 24 %}<h3>{% bi "By customer" %}</h3></div>
+      <table class="table rpt">
+        <thead><tr><th>{% bi "Customer" %}</th><th style="text-align:right">{% bi "Sent" %}</th><th style="text-align:right">✓</th><th style="text-align:right">↻</th><th style="text-align:right">{% bi "Days" %}</th></tr></thead>
+        <tbody>{% for c in customers %}<tr><td><b>{{ c.customer.name }}</b></td><td class="num" style="text-align:right">{{ c.sent }}</td><td class="num in" style="text-align:right">{{ c.approved }}</td><td class="num out" style="text-align:right">{{ c.resample }}</td><td class="num" style="text-align:right">{{ c.avg_days|default_if_none:"–" }}</td></tr>
+        {% empty %}<tr><td colspan="5"><div class="dim">–</div></td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+    <section class="card mt">
+      <div class="card-h">{% icon 'waiting' 24 %}<h3>{% bi "Waiting with customer now" %}</h3></div>
+      {% for s in waiting %}<a class="line-row" href="{% url 'order_detail' s.order.pk %}"><div><b>{{ s.order.job_no }}</b> · round {{ s.round_no }}<small>{{ s.order.customer.name }} · sent {{ s.dispatched_at|timesince:now }} ago</small></div></a>
+      {% empty %}<div class="dim">No samples waiting.</div>{% endfor %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

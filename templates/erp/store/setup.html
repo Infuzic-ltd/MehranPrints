@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Materials setup · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'store' %}" class="dim" style="font-weight:500">{% bi "Store" %} /</a> {% bi "Materials setup" %}{% endblock %}
+{% block subheading %}The list of raw materials on the kiosk tiles · units · low-stock alerts{% endblock %}
+{% block content %}
+<div class="grid g-2-1">
+  <section class="card" style="padding:6px 8px">
+    <table class="table">
+      <thead><tr><th>{% bi "Material" %}</th><th>{% bi "Kind" %}</th><th>{% bi "Unit" %}</th><th style="text-align:right">{% bi "In store" %}</th><th style="text-align:right">{% bi "Alert below" %}</th>{% if money %}<th style="text-align:right">{% bi "Last rate" %}</th>{% endif %}<th></th></tr></thead>
+      <tbody>{% for m in materials %}<tr class="{% if not m.active %}off{% endif %}">
+        <td>{% icon m.icon 24 %} <b>{{ m.name }}</b>{% if m.urdu %} <span class="urdu ur-sub">{{ m.urdu }}</span>{% endif %}{% if not m.active %} <span class="chip">hidden</span>{% endif %}</td>
+        <td class="dim">{{ m.meta.label }}</td><td class="dim">{{ m.get_unit_display }}</td>
+        <td class="num" style="text-align:right"><b class="{% if m.is_low %}money out{% endif %}">{{ m.stock|qty }}</b></td>
+        <td class="num" style="text-align:right">{{ m.min_stock|qty }}</td>
+        {% if money %}<td class="num" style="text-align:right">{% if m.last_rate %}{{ m.last_rate|money }}{% else %}–{% endif %}</td>{% endif %}
+        <td style="white-space:nowrap">{% if can_edit %}<a class="btn sm" href="?edit={{ m.pk }}">{% ui 'edit' %}</a>
+          <form method="post" action="{% url 'material_toggle' m.pk %}" style="display:inline">{% csrf_token %}<button class="btn sm" title="{% if m.active %}Hide from kiosk{% else %}Show again{% endif %}">{% if m.active %}{% ui 'eye-off' %}{% else %}{% ui 'eye' %}{% endif %}</button></form>{% endif %}</td>
+      </tr>{% empty %}<tr><td colspan="7"><div class="empty slim"><div>No materials yet.</div></div></td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  {% if can_edit %}
+  <form class="card sticky-card" method="post" action="{% url 'material_save' %}">{% csrf_token %}
+    <input type="hidden" name="pk" value="{{ edit.pk|default:'' }}">
+    <div class="card-h">{% icon 'stock' 26 %}<h3>{% if edit %}{% bi "Edit" %} {{ edit.name }}{% else %}{% bi "Add a material" %}{% endif %}</h3>{% if edit %}<span class="spacer"></span><a class="dim" href="?">+ new</a>{% endif %}</div>
+    <div class="field"><label for="mn">{% bi "Name" %}</label><input class="kin" id="mn" name="name" value="{{ edit.name|default:'' }}" required placeholder="e.g. Plastisol white"></div>
+    <div class="field"><label for="mu">{% bi "Urdu name" %}</label><input class="kin urdu-in" id="mu" name="urdu" dir="rtl" value="{{ edit.urdu|default:'' }}" placeholder="پلاسٹیسول سفید"></div>
+    <div class="field"><div class="flabel">{% bi "Kind" %}</div><div class="choices kind-choices">
+      {% for k, l, u, ic in kinds %}<label class="choice"><input type="radio" name="kind" value="{{ k }}" {% if edit.kind == k or not edit and forloop.first %}checked{% endif %}><span>{% icon ic 30 %}{{ l }}</span></label>{% endfor %}</div></div>
+    <div class="field"><div class="flabel">{% bi "Unit" %}</div><div class="choices unit-choices">
+      {% for k, l in units %}<label class="choice"><input type="radio" name="unit" value="{{ k }}" {% if edit.unit == k or not edit and forloop.first %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div></div>
+    <div class="grid g-1-1" style="gap:10px">
+      <div class="field"><label for="oq">{% bi "Opening stock" %}</label><input class="kin" id="oq" name="opening_qty" inputmode="decimal" value="{{ edit.opening_qty|qty|default:'0' }}"></div>
+      <div class="field"><label for="ms">{% bi "Alert below" %}</label><input class="kin" id="ms" name="min_stock" inputmode="decimal" value="{{ edit.min_stock|qty|default:'0' }}"></div>
+      {% if money %}<div class="field"><label for="or">{% bi "Opening rate (Rs)" %}</label><input class="kin" id="or" name="opening_rate" inputmode="decimal" value="{{ edit.opening_rate|default:'0' }}"></div>{% endif %}
+      <div class="field"><label for="so">{% bi "Order on kiosk" %}</label><input class="kin" id="so" name="sort" inputmode="numeric" value="{{ edit.sort|default:'0' }}"></div>
+    </div>
+    <input type="hidden" name="active" value="{% if edit and not edit.active %}0{% else %}1{% endif %}">
+    <button class="k-submit" type="submit">{% icon 'approved' 30 %} {% bi "Save material" %}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

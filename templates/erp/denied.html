@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block heading %}{% bi "No access" %}{% endblock %}
+{% block content %}{% include "erp/_denied_body.html" %}{% endblock %}
+{% block kiosk %}{% include "erp/_denied_body.html" %}{% endblock %}

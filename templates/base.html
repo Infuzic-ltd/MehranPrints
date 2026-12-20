@@ -1,0 +1,103 @@
+{% load static erp_extras %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mehran Prints ERP{% endblock %}</title>
+  <link rel="icon" href="{% static 'erp/img/favicon.png' %}">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mehran Prints">
+  <link rel="apple-touch-icon" href="{% static 'erp/img/apple-touch-icon.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}"{% if me and not no_idle %}{% if kiosk or request.session.kiosk_mode %} data-idle="{{ kiosk_idle }}" data-sleep-url="{% url 'kiosk_sleep' %}"{% endif %}{% endif %}>
+{% if kiosk %}
+  <div class="kiosk">{% include "erp/_messages.html" %}{% block kiosk %}{% endblock %}</div>
+{% endif %}
+{% if me and not no_idle %}{% if kiosk or request.session.kiosk_mode %}
+  <div class="idle-warn" id="idleWarn" hidden>
+    <div class="idle-box">{% icon 'sleep' 72 %}<h2>Still there?</h2><p>Going to sleep in <b id="idleCount">15</b> s</p>
+      <div class="urdu">کیا آپ موجود ہیں؟ اسکرین کو چھوئیں</div><button class="btn primary" type="button">I'm here · میں یہاں ہوں</button></div>
+  </div>{% endif %}{% endif %}
+{% if not kiosk %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'home' %}">
+      <img src="{% static 'erp/img/logo-mark.png' %}" alt="Mehran Prints">
+      <small>All kind of fabric printing</small>
+    </a>
+    {% with u=request.resolver_match.url_name %}
+    <nav class="nav">
+      <div class="nav-label">{% bi "Overview" %}</div>
+      {% if 'dashboard' in can %}<a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}">{% ui 'layout-dashboard' %} {% bi "Dashboard" %}</a>{% endif %}
+      {% if 'pipeline' in can %}<a href="{% url 'pipeline' %}" class="{% if u == 'pipeline' %}active{% endif %}">{% ui 'layout-kanban' %} {% bi "Job Pipeline" %}</a>{% endif %}
+      {% if 'jobs' in can %}<a href="{% url 'orders' %}" class="{% if u == 'orders' or u == 'order_detail' %}active{% endif %}">{% ui 'list-details' %} {% bi "All Jobs" %}</a>{% endif %}
+      {% if 'reports' in can %}<a href="{% url 'reports' %}" class="{% if u|slice:':6' == 'report' %}active{% endif %}">{% ui 'chart-bar' %} {% bi "Reports" %}</a>{% endif %}
+      <div class="nav-label">{% bi "Factory" %}</div>
+      {% if 'machines' in can %}<a href="{% url 'machines' %}" class="{% if u == 'machines' %}active{% endif %}">{% ui 'engine' %} {% bi "Machines" %}</a>{% endif %}
+      {% if 'customers' in can %}<a href="{% url 'customers' %}" class="{% if u == 'customers' %}active{% endif %}">{% ui 'building-factory-2' %} {% bi "Customers" %}</a>{% endif %}
+      {% if 'store' in can or 'store_receive' in can or 'store_issue' in can or 'vendor_bills' in can or 'vendor_payments' in can %}<div class="nav-label">{% bi "Store & purchases" %}</div>{% endif %}
+      {% if 'store' in can %}<a href="{% url 'store' %}" class="{% if u == 'store' or u == 'material_card' or u == 'store_setup' %}active{% endif %}">{% ui 'packages' %} {% bi "Store stock" %}{% if low_stock %}<span class="badge hot" title="Running low">{{ low_stock }}</span>{% endif %}</a>{% endif %}
+      {% if 'store_receive' in can %}<a href="{% url 'kiosk_receive' %}?back={{ request.path|urlencode }}">{% ui 'truck-delivery' %} {% bi "Receive material" %}</a>{% endif %}
+      {% if 'store' in can %}<a href="{% url 'grn_list' %}" class="{% if u == 'grn_list' or u == 'grn_detail' %}active{% endif %}">{% ui 'clipboard-list' %} {% bi "Material received" %}</a>
+      <a href="{% url 'issue_list' %}" class="{% if u == 'issue_list' %}active{% endif %}">{% ui 'arrow-up-right' %} {% bi "Material issued" %}</a>{% endif %}
+      {% if 'vendor_bills' in can %}<a href="{% url 'bill_list' %}" class="{% if u|slice:':4' == 'bill' %}active{% endif %}">{% ui 'file-dollar' %} {% bi "Vendor bills" %}</a>{% endif %}
+      {% if 'vendor_payments' in can %}<a href="{% url 'vendor_pay' %}" class="{% if u == 'vendor_pay' or u == 'vendor_voucher' %}active{% endif %}">{% ui 'cash' %} {% bi "Pay vendor" %}</a>{% endif %}
+      {% if 'vendor_bills' in can %}<a href="{% url 'vendor_list' %}" class="{% if u|slice:':6' == 'vendor' and u != 'vendor_pay' and u != 'vendor_voucher' %}active{% endif %}">{% ui 'building-store' %} {% bi "Vendors" %}</a>{% endif %}
+      {% if 'ledgers' in can or 'invoices' in can or 'payments' in can or 'expenses' in can or 'bank_setup' in can %}<div class="nav-label">{% bi "Accounts" %}</div>{% endif %}
+      {% if 'ledgers' in can %}<a href="{% url 'accounts' %}" class="{% if u == 'accounts' %}active{% endif %}">{% ui 'report-money' %} {% bi "Accounts overview" %}</a>{% endif %}
+      {% if 'invoices' in can or 'ledgers' in can or 'payments' in can %}<a href="{% url 'invoice_list' %}" class="{% if u|slice:':7' == 'invoice' %}active{% endif %}">{% ui 'file-invoice' %} {% bi "Invoices" %}</a>{% endif %}
+      {% if 'payments' in can %}<a href="{% url 'payment_new' %}" class="{% if u == 'payment_new' %}active{% endif %}">{% ui 'cash' %} {% bi "Receive payment" %}</a>{% endif %}
+      {% if 'ledgers' in can %}<a href="{% url 'customer_balances' %}" class="{% if u == 'customer_balances' or u == 'customer_ledger' %}active{% endif %}">{% ui 'book' %} {% bi "Customer ledgers" %}</a>{% endif %}
+      {% if 'expenses' in can or 'ledgers' in can %}<a href="{% url 'expense_list' %}" class="{% if u == 'expense_list' %}active{% endif %}">{% ui 'receipt-2' %} {% bi "Expenses" %}</a>{% endif %}
+      {% if 'ledgers' in can %}<a href="{% url 'ledger' %}" class="{% if u == 'ledger' %}active{% endif %}">{% ui 'building-bank' %} {% bi "Cash & bank" %}</a>{% endif %}
+      {% if 'bank_setup' in can %}<a href="{% url 'billing_setup' %}" class="{% if u == 'billing_setup' or u == 'account_edit' or u == 'account_new' %}active{% endif %}">{% ui 'settings' %} {% bi "Bank & billing setup" %}</a>{% endif %}
+      {% if 'rfq' in can or 'team' in can or 'master_data' in can %}<div class="nav-label">{% bi "Office" %}</div>{% endif %}
+      {% if 'rfq' in can %}<a href="{% url 'rfq_list' %}" class="{% if u|slice:':3' == 'rfq' %}active{% endif %}">{% ui 'receipt' %} {% bi "Enquiries & Quotes" %}{% if new_rfqs %}<span class="badge hot">{{ new_rfqs }}</span>{% endif %}</a>{% endif %}
+      {% if 'team' in can %}<a href="{% url 'team' %}" class="{% if u|slice:':4' == 'team' %}active{% endif %}">{% ui 'users-group' %} {% bi "Manage Team" %}</a>{% endif %}
+      {% if 'master_data' in can %}<a href="{% url 'admin:index' %}">{% ui 'settings' %} {% bi "Master Data" %}</a>{% endif %}
+    </nav>
+    {% endwith %}
+    <a class="kiosk-cta" href="{% url 'kiosk' %}">
+      {% icon 'staff' 40 %}
+      <div><b>Staff Kiosk</b><span>Big buttons for the floor</span><span class="urdu" style="font-size:12px">اسٹاف کیوسک</span></div>
+    </a>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <div class="sub">{% block subheading %}{% endblock %}</div>
+      </div>
+      <div class="spacer"></div>
+      {% if 'jobs' in can %}<form class="search" action="{% url 'orders' %}">{% ui 'search' %}<input name="q" placeholder="Search job, design, customer…" value="{{ q|default:'' }}"></form>{% endif %}
+      <div class="clock"><b data-clock>{{ now|time:"H:i" }}</b><span data-date>{{ now|date:"l, j F" }}</span></div>
+      {% include "erp/_appbtns.html" %}
+      {% if 'dashboard' in can %}<a class="icon-btn" href="{% url 'dashboard' %}#chase" title="Alerts">{% ui 'bell' %}<span class="dot"></span></a>{% endif %}
+      {% if me %}
+      <details class="usermenu">
+        <summary><span class="avatar" style="background:linear-gradient(135deg,{{ me.color }},#6d4bd8)">{{ me.initials }}</span></summary>
+        <div class="menu">
+          <div class="who"><b>{{ me.full_name }}</b><span>{% if me.is_admin %}👑 Admin{% else %}{{ me.role_title|default:"Team member" }}{% endif %}</span></div>
+          {% if 'team' in can %}<a href="{% url 'team' %}">{% ui 'users-group' %} Manage team</a>{% endif %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>{% ui 'logout' %} Sign out</button></form>
+        </div>
+      </details>
+      {% endif %}
+    </header>
+    {% include "erp/_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endif %}
+<script src="{% static 'erp/js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Invoices · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Invoices" %}{% endblock %}
+{% block subheading %}Bill delivered jobs · track part payments · chase what is due{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+  {% if 'invoices' in can %}<a class="btn primary" href="{% url 'invoice_new' %}">{% ui 'plus' %} {% bi "New invoice" %}</a>{% endif %}
+  <div class="filters" style="margin:0">
+    {% for k, label, n in tabs %}<a href="?state={{ k }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if customer %}&customer={{ customer.pk }}{% endif %}" class="{% if state == k %}on{% endif %}">{% bi label %} <span class="badge">{{ n }}</span></a>{% endfor %}
+  </div>
+  <form class="search" style="margin-left:auto">{% ui 'search' %}<input type="hidden" name="state" value="{{ state }}"><input name="q" value="{{ q }}" placeholder="Invoice, customer, job, PO…"></form>
+</div>
+{% if customer %}<div class="msg info" style="margin-bottom:14px">Showing invoices for <b>{{ customer.name }}</b> · <a href="?state={{ state }}">show all customers</a></div>{% endif %}
+<div class="grid g-3 inv-sum">
+  <div class="card"><small>{% bi "Billed" %}</small><b class="money">{{ sum_total|rs }}</b></div>
+  <div class="card"><small>{% bi "Received" %}</small><b class="money in">{{ sum_paid|rs }}</b></div>
+  <div class="card"><small>{% bi "Still due" %}</small><b class="money due">{{ sum_balance|rs }}</b></div>
+</div>
+<div class="card mt" style="padding:6px 8px">
+<table class="table">
+  <thead><tr><th>{% bi "Invoice" %}</th><th>{% bi "Customer" %}</th><th>{% bi "Jobs" %}</th><th>{% bi "Date" %}</th><th>{% bi "Due" %}</th><th style="text-align:right">{% bi "Total" %}</th><th style="text-align:right">{% bi "Paid" %}</th><th style="text-align:right">{% bi "Balance" %}</th><th>{% bi "Status" %}</th></tr></thead>
+  <tbody>
+  {% for i in invoices %}
+  <tr onclick="location.href='{% url 'invoice_detail' i.pk %}'" style="cursor:pointer">
+    <td class="job">{{ i.number }}{% if i.po_ref %}<div class="dim" style="font-size:11px;font-weight:500">PO {{ i.po_ref }}</div>{% endif %}</td>
+    <td><div style="display:flex;gap:10px;align-items:center"><span class="avatar sm" style="background:{{ i.customer.color }}">{{ i.customer.initials }}</span><b>{{ i.customer.name }}</b></div></td>
+    <td class="dim" style="font-size:12px">{% for l in i.lines.all %}{% if l.order %}{{ l.order.job_no }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</td>
+    <td>{{ i.date|date:"j M Y" }}</td>
+    <td>{{ i.due_date|date:"j M"|default:"–" }}</td>
+    <td class="num" style="text-align:right">{{ i.total|money }}</td>
+    <td class="num" style="text-align:right">{% if i.paid %}{{ i.paid|money }}{% else %}<span class="dim">–</span>{% endif %}</td>
+    <td class="num" style="text-align:right"><b>{% if i.status == 'issued' %}{{ i.balance|money }}{% else %}<span class="dim">–</span>{% endif %}</b></td>
+    <td>{% include "erp/accounts/_state.html" %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="9"><div class="empty">{% icon 'receipt' 80 %}<div>{% bi "No invoices here." %}</div>{% if 'invoices' in can %}<a class="btn primary" href="{% url 'invoice_new' %}" style="margin-top:12px">{% bi "Make the first invoice" %}</a>{% endif %}</div></td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

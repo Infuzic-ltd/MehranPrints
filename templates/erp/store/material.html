@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ m.name }} · stock card · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'store' %}" class="dim" style="font-weight:500">{% bi "Store" %} /</a> {{ m.name }}{% if m.urdu %} <span class="urdu ur-sub">{{ m.urdu }}</span>{% endif %}{% endblock %}
+{% block subheading %}{{ m.meta.label }} · stock card: every delivery in and every issue out{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'store_receive' in can %}<a class="btn primary" href="{% url 'kiosk_receive' %}?back={{ request.path|urlencode }}">{% ui 'truck' %} {% bi "Receive material" %}</a>{% endif %}
+  {% if 'store_issue' in can %}<a class="btn green" href="{% url 'kiosk_issue' %}?back={{ request.path|urlencode }}">{% ui 'package' %} {% bi "Issue material" %}</a>{% endif %}
+  <a class="btn" href="{% url 'store_setup' %}?edit={{ m.pk }}">{% ui 'edit' %} {% bi "Edit" %}</a>
+  <span style="margin-left:auto">{% include "erp/accounts/_period.html" %}</span>
+</div>
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--slate)">{% icon 'ledger' 34 %}<span class="label">{% bi "Opening" %}{% if start %} on {{ start|date:"j M" }}{% endif %}</span><span class="value">{{ opening|qty }} <small>{{ m.get_unit_display }}</small></span><span class="foot">&nbsp;</span></div>
+  <div class="card kpi" style="--tone:var(--green)">{% icon 'truck' 34 %}<span class="label">{% bi "Received" %}</span><span class="value">{{ total_in|qty }} <small>{{ m.get_unit_display }}</small></span><span class="foot">in this period</span></div>
+  <div class="card kpi" style="--tone:var(--orange)">{% icon 'design' 34 %}<span class="label">{% bi "Issued" %}</span><span class="value">{{ total_out|qty }} <small>{{ m.get_unit_display }}</small></span><span class="foot">in this period</span></div>
+  <div class="card kpi" style="--tone:{% if m.is_low %}var(--red){% else %}var(--blue){% endif %}">{% icon 'stock' 34 %}<span class="label">{% bi "In store now" %}</span><span class="value">{{ m.stock|qty }} <small>{{ m.get_unit_display }}</small></span><span class="foot">{% if money %}avg cost {{ avg|rs }} / {{ m.get_unit_display }}{% elif m.min_stock %}alert below {{ m.min_stock|qty }}{% endif %}</span></div>
+</section>
+<section class="card mt" style="padding:6px 8px">
+  <table class="table ledger">
+    <thead><tr><th>{% bi "Date" %}</th><th>{% bi "Details" %}</th><th style="text-align:right">{% bi "In" %}</th><th style="text-align:right">{% bi "Out" %}</th>{% if money %}<th style="text-align:right">{% bi "Rate" %}</th>{% endif %}<th style="text-align:right">{% bi "Balance" %}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}<tr>
+        <td>{{ r.date|date:"j M Y" }}</td>
+        {% if r.kind == 'in' %}
+        <td>{% icon 'truck' 20 %} <a href="{% url 'grn_detail' r.obj.receipt.pk %}"><b>{{ r.obj.receipt.grn_no }}</b></a> · {{ r.obj.receipt.vendor.name }}</td>
+        <td class="num in" style="text-align:right">+{{ r.in|qty }}</td><td></td>
+        {% if money %}<td class="num" style="text-align:right">{% if r.obj.rate %}{{ r.obj.rate|money }}{% else %}<span class="dim">pending</span>{% endif %}</td>{% endif %}
+        {% else %}
+        <td>{% icon 'design' 20 %} <b>{{ r.obj.issue_no }}</b>{% if r.obj.order %} · <a href="{% url 'order_detail' r.obj.order.pk %}">{{ r.obj.order.job_no }}</a>{% endif %}{% if r.obj.machine %} · {{ r.obj.machine }}{% endif %}{% if r.obj.member %} · {{ r.obj.member }}{% endif %}{% if r.obj.note %}<div class="dim" style="font-size:12px">{{ r.obj.note }}</div>{% endif %}</td>
+        <td></td><td class="num out" style="text-align:right">−{{ r.out|qty }}</td>
+        {% if money %}<td class="num" style="text-align:right">{% if r.obj.cost_pending %}<span class="dim">pending</span>{% else %}{{ r.obj.unit_cost|money }}{% endif %}</td>{% endif %}
+        {% endif %}
+        <td class="num" style="text-align:right"><b>{{ r.balance|qty }}</b></td></tr>
+      {% empty %}<tr><td colspan="6"><div class="empty slim"><div class="dim">Nothing in this period.</div></div></td></tr>{% endfor %}
+      <tr class="opening"><td>{{ start|date:"j M Y"|default:"" }}</td><td><b>{% bi "Opening balance" %}</b></td><td></td><td></td>{% if money %}<td></td>{% endif %}<td class="num" style="text-align:right"><b>{{ opening|qty }}</b></td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

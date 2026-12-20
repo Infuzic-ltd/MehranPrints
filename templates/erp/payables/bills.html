@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Vendor bills · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Vendor bills" %}{% endblock %}
+{% block subheading %}What we owe suppliers · pay in full or in parts · nothing slips past its due date{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'vendor_bills' in can %}<a class="btn primary" href="{% url 'bill_new' %}">{% ui 'plus' %} {% bi "New bill" %}</a>{% endif %}
+  {% if 'vendor_payments' in can %}<a class="btn green" href="{% url 'vendor_pay' %}">{% ui 'cash' %} {% bi "Pay vendor" %}</a>{% endif %}
+  <div class="filters" style="margin:0">
+    {% for k, label, n in tabs %}<a href="?state={{ k }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if vendor %}&vendor={{ vendor.pk }}{% endif %}" class="{% if state == k %}on{% endif %}">{% bi label %} <span class="badge">{{ n }}</span></a>{% endfor %}
+  </div>
+  <form class="search" style="margin-left:auto">{% ui 'search' %}<input type="hidden" name="state" value="{{ state }}"><input name="q" value="{{ q }}" placeholder="Bill, vendor, their bill no., item…"></form>
+</div>
+{% if vendor %}<div class="msg info" style="margin-bottom:14px">Showing bills from <b>{{ vendor.name }}</b> · <a href="?state={{ state }}">show all vendors</a></div>{% endif %}
+<div class="grid g-3 inv-sum">
+  <div class="card"><small>{% bi "Billed" %}</small><b class="money">{{ sum_total|rs }}</b></div>
+  <div class="card"><small>{% bi "Paid" %}</small><b class="money out">{{ sum_paid|rs }}</b></div>
+  <div class="card"><small>{% bi "We still owe" %}</small><b class="money due">{{ sum_balance|rs }}</b></div>
+</div>
+<div class="card mt" style="padding:6px 8px">
+<table class="table">
+  <thead><tr><th>{% bi "Bill" %}</th><th>{% bi "Vendor" %}</th><th>{% bi "Items" %}</th><th>{% bi "Date" %}</th><th>{% bi "Pay by" %}</th><th style="text-align:right">{% bi "Total" %}</th><th style="text-align:right">{% bi "Paid" %}</th><th style="text-align:right">{% bi "Balance" %}</th><th>{% bi "Status" %}</th></tr></thead>
+  <tbody>
+  {% for b in bills %}
+  <tr onclick="location.href='{% url 'bill_detail' b.pk %}'" style="cursor:pointer">
+    <td class="job">{{ b.bill_no }}{% if b.vendor_bill_no %}<div class="dim" style="font-size:11px;font-weight:500">their no. {{ b.vendor_bill_no }}</div>{% endif %}</td>
+    <td><div style="display:flex;gap:10px;align-items:center"><span class="avatar sm" style="background:{{ b.vendor.color }}">{{ b.vendor.initials }}</span><b>{{ b.vendor.name }}</b></div></td>
+    <td class="dim" style="font-size:12px">{% for l in b.lines.all|slice:":3" %}{{ l.description|truncatechars:24 }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if b.lines.all|length > 3 %} +{{ b.lines.all|length|add:"-3" }}{% endif %}</td>
+    <td>{{ b.date|date:"j M Y" }}</td>
+    <td>{{ b.due_date|date:"j M"|default:"–" }}</td>
+    <td class="num" style="text-align:right">{{ b.total|money }}</td>
+    <td class="num" style="text-align:right">{% if b.paid %}{{ b.paid|money }}{% else %}<span class="dim">–</span>{% endif %}</td>
+    <td class="num" style="text-align:right"><b>{% if b.status == 'open' %}{{ b.balance|money }}{% else %}<span class="dim">–</span>{% endif %}</b></td>
+    <td>{% include "erp/accounts/_state.html" with i=b %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="9"><div class="empty">{% icon 'receipt' 80 %}<div>No bills here.</div>{% if 'vendor_bills' in can %}<a class="btn primary" href="{% url 'bill_new' %}" style="margin-top:12px">Enter a vendor bill</a>{% endif %}</div></td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

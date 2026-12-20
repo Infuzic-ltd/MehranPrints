@@ -1,0 +1,79 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ a.label }} · Mehran Prints{% endblock %}
+{% block kiosk %}
+<header class="k-head">
+  <a class="k-back big" href="{% if back %}{{ back }}{% elif job %}{% url 'kiosk_job' job.pk %}{% else %}/kiosk/{% endif %}">{% ui 'arrow-left' %} Back</a>
+  {% icon a.icon 64 %}<div><h1>{{ a.label }}</h1><div class="urdu">{{ a.urdu }}</div></div>
+  {% include "erp/kiosk/_userchip.html" %}
+</header>
+{% if errors %}<div class="msg error k-errors">{% ui 'alert-triangle' %}<div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="kform mat-form" id="matForm" data-mode="{{ mode }}">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ back }}">
+  <div class="card">
+    {% if mode == 'receive' %}
+    <div class="field"><div class="flabel">1 · Who delivered it? <span class="urdu">مال کس نے دیا؟</span></div>
+      <select class="combo" name="vendor" data-placeholder="Search vendor…">
+        <option value="">—</option>
+        {% for v in vendors %}<option value="{{ v.pk }}" data-color="{{ v.color }}" data-initials="{{ v.initials }}" data-sub="{{ v.city }}{% if v.contact_person %} · {{ v.contact_person }}{% endif %}" {% if post.vendor == v.pk|stringformat:'d' %}selected{% endif %}>{{ v.name }}</option>{% endfor %}
+      </select>
+      <details class="new-vendor" {% if post.new_vendor %}open{% endif %}><summary>{% ui 'plus' %} New vendor, not in the list <span class="urdu">نیا سپلائر</span></summary>
+        <input class="kin" name="new_vendor" value="{{ post.new_vendor|default:'' }}" placeholder="Vendor / shop name"></details></div>
+    {% else %}
+      {% if job %}
+      <input type="hidden" name="order" value="{{ job.pk }}">
+      {% include "erp/kiosk/_jobsummary.html" with o=job %}
+      {% else %}
+      <div class="field"><div class="flabel">1 · For which job? {% if not job_only %}(optional){% endif %} <span class="urdu">کس جاب کے لیے؟</span></div>
+        <select class="combo" name="order" data-placeholder="Search job no. or design…">
+          <option value="">{% if job_only %}—{% else %}Not for a job (general use){% endif %}</option>
+          {% for o in jobs %}<option value="{{ o.pk }}" data-sub="{{ o.customer.name }}" {% if post.order == o.pk|stringformat:'d' %}selected{% endif %}>{{ o.job_no }} · {{ o.design_name }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+    {% endif %}
+    <div class="field"><div class="flabel">2 · Tap each material <span class="urdu">{% if mode == 'receive' %}کون سا مال آیا؟{% else %}کون سا رنگ / مال؟{% endif %}</span></div>
+      <div class="mat-bar">
+        <div class="filters mat-kinds" style="margin:0"><a href="#" data-kind="" class="on">All</a>{% regroup tiles by kind as groups %}{% for g in groups %}<a href="#" data-kind="{{ g.grouper }}">{{ g.list.0.kind_label }}</a>{% endfor %}</div>
+        <input class="kin mat-search" type="search" placeholder="Search…" autocomplete="off">
+      </div>
+      <div class="mat-tiles">
+        {% for t in tiles %}<button type="button" class="mat-tile{% if t.low %} low{% endif %}" data-id="{{ t.id }}" data-kind="{{ t.kind }}" data-name="{{ t.name }}" data-urdu="{{ t.urdu }}" data-unit="{{ t.unit }}" data-stock="{{ t.stock }}" data-rate="{{ t.rate }}" data-icon="{% icon_url t.icon %}">
+          {% icon t.icon 40 %}<b>{{ t.name }}</b>{% if t.urdu %}<small class="urdu">{{ t.urdu }}</small>{% endif %}<em>{{ t.stock }} {{ t.unit }} in store</em><i class="mt-check">✓</i></button>
+        {% empty %}<div class="empty slim"><div>No materials set up yet. Ask the office to add them in Store setup.</div></div>{% endfor %}
+      </div></div>
+    {% if mode == 'issue' %}
+    <div class="field"><div class="flabel">Machine (optional) <span class="urdu">مشین</span></div><div class="choices mat-machines">
+      <label class="choice"><input type="radio" name="machine" value="" {% if not post.machine %}checked{% endif %}><span>None</span></label>
+      {% for m in machines %}<label class="choice"><input type="radio" name="machine" value="{{ m.pk }}" {% if post.machine == m.pk|stringformat:'d' %}checked{% elif not post and job and job.pk == m.current_order_id %}checked{% endif %}><span>{{ m.name }}</span></label>{% endfor %}</div></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="flabel">{% if mode == 'receive' %}3 · How much came?{% else %}3 · How much?{% endif %} <span class="urdu">{% if mode == 'receive' %}کتنا آیا؟{% else %}کتنا دیا؟{% endif %}</span></div>
+    <div id="matLines" class="ml-box" data-rate="{% if mode == 'receive' and money %}1{% endif %}" data-check-stock="{% if mode == 'issue' %}1{% endif %}">
+      <div class="ml-list"></div>
+      <div class="ml-empty">{% ui 'hand-click' %}<div>Tap materials on the left. Each one appears here with a box for the amount.<div class="urdu">بائیں طرف سے مال منتخب کریں</div></div></div>
+    </div>
+    {% include "erp/kiosk/_numpad.html" with target="" decimal=1 quick="1,5,10" %}
+    {{ raw|json_script:"mlInit" }}
+    <template id="lineTpl"><div class="ml-row">
+      <input type="hidden" name="line_mat"><img class="ml-ico" alt="">
+      <div class="ml-name"><b></b><small></small></div>
+      <label class="ml-q"><input class="kin ml-qty" name="line_qty" inputmode="decimal" data-padded autocomplete="off" placeholder="0"><span class="ml-unit"></span></label>
+      {% if mode == 'receive' %}{% if money %}<label class="ml-r"><span>Rate / unit</span><input class="kin ml-rate" name="line_rate" inputmode="decimal" autocomplete="off" placeholder="optional"></label>{% else %}<input type="hidden" name="line_rate" value="">{% endif %}{% endif %}
+      <button type="button" class="ml-del" title="Remove">{% ui 'x' %}</button>
+      <div class="ml-warn"></div>
+    </div></template>
+    <div class="grid g-1-1 mt" style="gap:12px">
+      <div class="field"><div class="flabel">Date <span class="urdu">تاریخ</span></div><input type="hidden" name="date" data-datepicker data-max="today" data-required="1" value="{% firstof post.date today|date:'Y-m-d' %}"></div>
+      {% if mode == 'receive' %}<div class="field"><label for="vc">Their challan / slip no. <span class="urdu">چالان نمبر</span></label><input class="kin" id="vc" name="vendor_challan" value="{{ post.vendor_challan|default:'' }}" placeholder="optional"></div>
+      {% else %}<div class="field"><label for="nt">Note <span class="urdu">نوٹ</span></label><input class="kin" id="nt" name="note" value="{{ post.note|default:'' }}" placeholder="e.g. Pantone 186C mix, 2nd colour"></div>{% endif %}
+    </div>
+    {% if mode == 'receive' %}
+    <div class="field"><div class="flabel">Delivery slip photo <span class="urdu">چالان کی تصویر</span></div>{% include "erp/_mediapick.html" with name="slip_photo" label="Add slip photo" %}</div>
+    <div class="field"><label for="nn">Note</label><input class="kin" id="nn" name="notes" value="{{ post.notes|default:'' }}" placeholder="optional"></div>
+    {% endif %}
+    <div class="field"><div class="flabel">{% if mode == 'receive' %}Received by <span class="urdu">کس نے وصول کیا؟</span>{% else %}Issued by <span class="urdu">کس نے دیا / استعمال کیا؟</span>{% endif %}</div>{% include "erp/_combo_member.html" with name="done_by" selected=me %}</div>
+    <button class="k-submit" type="submit">{% icon 'approved' 34 %} {% if mode == 'receive' %}Save & print GRN <span class="urdu">محفوظ کریں</span>{% else %}Save issue <span class="urdu">محفوظ کریں</span>{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

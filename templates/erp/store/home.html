@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Store · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Raw material store" %}{% endblock %}
+{% block subheading %}Inks, chemicals, emulsion, mesh, paper, packaging · what is in stock right now{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'store_receive' in can %}<a class="btn primary" href="{% url 'kiosk_receive' %}?back={{ request.path|urlencode }}">{% ui 'truck' %} {% bi "Receive material" %}</a>{% endif %}
+  {% if 'store_issue' in can or 'issue_material' in can %}<a class="btn green" href="{% url 'kiosk_issue' %}?back={{ request.path|urlencode }}">{% ui 'package' %} {% bi "Issue material" %}</a>{% endif %}
+  <a class="btn" href="{% url 'grn_list' %}">{% ui 'list-details' %} {% bi "Deliveries" %}</a>
+  <a class="btn" href="{% url 'issue_list' %}">{% ui 'list-details' %} {% bi "Issues" %}</a>
+  <a class="btn" href="{% url 'store_setup' %}">{% ui 'settings' %} {% bi "Materials setup" %}</a>
+  {% if 'reports' in can %}<a class="btn" href="{% url 'report_materials' %}">{% ui 'chart-bar' %} {% bi "Report" %}</a>{% endif %}
+</div>
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--blue)">{% icon 'stock' 34 %}<span class="label">{% bi "Materials" %}</span><span class="value">{{ materials|length }}</span><span class="foot">in the list</span></div>
+  <div class="card kpi" style="--tone:{% if low %}var(--red){% else %}var(--green){% endif %}">{% icon 'warning' 34 %}<span class="label">{% bi "Running low" %}</span><span class="value">{{ low|length }}</span><span class="foot">{% if low %}{% for m in low|slice:":3" %}{{ m.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}all above alert level{% endif %}</span></div>
+  {% if money %}
+  <div class="card kpi" style="--tone:var(--amber)">{% icon 'money-bag' 34 %}<span class="label">{% bi "Stock value" %}</span><span class="value money sm">{{ stock_value|rs:0 }}</span><span class="foot">at average cost</span></div>
+  <div class="card kpi" style="--tone:var(--orange)">{% icon 'design' 34 %}<span class="label">{% bi "Used this month" %}</span><span class="value money sm">{{ issued_month|rs:0 }}</span><span class="foot">received {{ received_month|rs:0 }}</span></div>
+  {% else %}
+  <div class="card kpi" style="--tone:var(--violet)">{% icon 'truck' 34 %}<span class="label">{% bi "Deliveries" %}</span><span class="value">{{ receipts|length }}</span><span class="foot">latest below</span></div>
+  <div class="card kpi" style="--tone:var(--orange)">{% icon 'design' 34 %}<span class="label">{% bi "Issues" %}</span><span class="value">{{ issues|length }}</span><span class="foot">latest below</span></div>
+  {% endif %}
+</section>
+<div class="filters mt" style="flex-wrap:wrap">
+  <a href="?" class="{% if not kind %}on{% endif %}">{% bi "All" %}</a>
+  {% for k in kinds %}<a href="?kind={{ k.key }}" class="{% if kind == k.key %}on{% endif %}">{{ k.label }} <span class="urdu ur-sub">{{ k.urdu }}</span></a>{% endfor %}
+  <form class="search" style="margin-left:auto">{% ui 'search' %}{% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}<input name="q" value="{{ q }}" placeholder="Search material…"></form>
+</div>
+<div class="stock-grid mt">
+  {% for m in materials %}<a class="stock-card{% if m.is_low %} low{% endif %}" href="{% url 'material_card' m.pk %}">
+    <div class="sc-top">{% icon m.icon 40 %}<div><b>{{ m.name }}</b>{% if m.urdu %}<span class="urdu">{{ m.urdu }}</span>{% endif %}</div>{% if m.is_low %}<span class="chip urgent">low</span>{% endif %}</div>
+    <div class="sc-qty"><b>{{ m.stock|qty }}</b> {{ m.get_unit_display }}</div>
+    <div class="sc-bar"><span style="width:{{ m.bar }}%"></span></div>
+    <small>{% if m.min_stock %}alert below {{ m.min_stock|qty }} {{ m.get_unit_display }}{% else %}no alert set{% endif %}{% if money and m.last_rate %} · last {{ m.last_rate|rs:0 }}/{{ m.get_unit_display }}{% endif %}</small>
+  </a>{% empty %}<div class="empty">{% icon 'stock' 80 %}<div>No materials yet. <a href="{% url 'store_setup' %}">Add them in Materials setup.</a></div></div>{% endfor %}
+</div>
+<div class="grid g-1-1 mt">
+  <section class="card">
+    <div class="card-h">{% icon 'truck' 24 %}<h3>{% bi "Latest deliveries" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'grn_list' %}">All →</a></div>
+    {% for r in receipts %}<a class="line-row" href="{% url 'grn_detail' r.pk %}"><span class="avatar sm" style="background:{{ r.vendor.color }}">{{ r.vendor.initials }}</span>
+      <div><b>{{ r.grn_no }}</b> · {{ r.vendor.name }}<small>{{ r.date|date:"j M" }} · {% for l in r.lines.all|slice:":3" %}{{ l.qty|qty }} {{ l.material.get_unit_display }} {{ l.material.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</small></div>
+      {% if money %}<span class="money">{{ r.total|rs:0 }}</span>{% endif %}</a>
+    {% empty %}<div class="dim">Nothing received yet.</div>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-h">{% icon 'design' 24 %}<h3>{% bi "Latest issues" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'issue_list' %}">All →</a></div>
+    {% for i in issues %}<div class="line-row">{% icon i.material.icon 28 %}
+      <div><b>{{ i.qty|qty }} {{ i.material.get_unit_display }} {{ i.material.name }}</b><small>{{ i.date|date:"j M" }}{% if i.order %} · <a href="{% url 'order_detail' i.order.pk %}">{{ i.order.job_no }}</a>{% endif %}{% if i.machine %} · {{ i.machine }}{% endif %}{% if i.member %} · {{ i.member }}{% endif %}</small></div>
+      {% if money %}<span class="money">{{ i.cost|rs:0 }}</span>{% endif %}</div>
+    {% empty %}<div class="dim">Nothing issued yet.</div>{% endfor %}
+  </section>
+</div>
+{% if money and job_costs %}
+<section class="card mt">
+  <div class="card-h">{% icon 'chart' 24 %}<h3>{% bi "Material cost by job · this month" %}</h3></div>
+  {% for o, cost in job_costs %}<a class="line-row" href="{% url 'order_detail' o.pk %}#cost"><div><b>{{ o.job_no }}</b> · {{ o.design_name }}<small>{{ o.customer.name }}</small></div><span class="money">{{ cost|rs:0 }}</span></a>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

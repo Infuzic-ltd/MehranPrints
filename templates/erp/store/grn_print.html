@@ -1,0 +1,42 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ r.grn_no }} · Goods received note</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
+</head>
+<body class="doc-body">
+<div class="doc-bar no-print">
+  {% if saved %}<div class="doc-saved">{% icon 'sparkles' 30 %}<div><b>Delivery saved · {{ r.grn_no }}</b><span>{{ r.lines.all|length }} item{{ r.lines.all|length|pluralize }} from {{ r.vendor.name }} · stock updated</span></div></div>{% endif %}
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print GRN</button>
+  {% if back %}<a class="btn" href="{{ back }}">{% ui 'arrow-left' %} Back</a>{% elif kiosk_mode or request.session.kiosk_mode %}<a class="btn" href="{% url 'kiosk' %}">{% ui 'arrow-left' %} Kiosk home</a>{% endif %}
+  {% if 'store' in can or 'vendor_bills' in can %}<a class="btn" href="{% url 'grn_detail' r.pk %}">Open delivery</a>{% endif %}
+</div>
+<div class="a4 receipt">
+  {% for copy in "Store copy,Accounts copy"|split %}
+  <section class="rcpt">
+    <header class="doc-h">
+      <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}</div></div>
+      <div class="doc-title"><h1>Goods received note</h1><span class="urdu doc-ur">مال وصولی کی رسید</span><span class="copy">{{ copy }}</span></div>
+    </header>
+    <div class="doc-meta">
+      <div><small>GRN no.</small><b>{{ r.grn_no }}</b></div>
+      <div><small>Date · تاریخ</small><b>{{ r.date|date:"j M Y" }}</b></div>
+      <div><small>Vendor · سپلائر</small><b>{{ r.vendor.name }}</b></div>
+      <div><small>Their challan · چالان</small><b>{{ r.vendor_challan|default:"–" }}</b></div>
+    </div>
+    <table class="doc-table compact">
+      <thead><tr><th>#</th><th>Material · مال</th><th style="text-align:right">Quantity · مقدار</th>{% if money %}<th style="text-align:right">Rate</th><th style="text-align:right">Amount</th>{% endif %}</tr></thead>
+      <tbody>{% for l in r.lines.all %}<tr><td>{{ forloop.counter }}</td><td><b>{{ l.material.name }}</b>{% if l.material.urdu %} <span class="urdu">{{ l.material.urdu }}</span>{% endif %}</td>
+        <td style="text-align:right"><b>{{ l.qty|qty }}</b> {{ l.material.get_unit_display }}</td>
+        {% if money %}<td style="text-align:right">{% if l.rate %}{{ l.rate|money }}{% else %}–{% endif %}</td><td style="text-align:right">{% if l.rate %}{{ l.amount|money }}{% else %}–{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
+      {% if money and r.total %}<tfoot><tr><td></td><td><b>Total</b>{% if r.unpriced %} <span class="dim">(some rates still to come on the bill)</span>{% endif %}</td><td></td><td></td><td style="text-align:right"><b>{{ r.total|rs }}</b></td></tr></tfoot>{% endif %}
+    </table>
+    {% if r.notes %}<p class="dim" style="margin:6px 0 0">{{ r.notes }}</p>{% endif %}
+    <div class="doc-sign"><div><span></span>Delivered by (vendor) · دینے والا</div><div><span></span>Received by · وصول کنندہ{% if r.received_by %}<br><b>{{ r.received_by }}</b>{% endif %}</div><div><span></span>Checked by · چیک کیا</div></div>
+  </section>
+  {% if forloop.first %}<div class="cut">✂ ·····························································</div>{% endif %}
+  {% endfor %}
+</div>
+<script src="{% static 'erp/js/app.js' %}"></script>
+{% if auto_print %}<script>addEventListener("load", () => setTimeout(print, 500));</script>{% endif %}
+</body></html>

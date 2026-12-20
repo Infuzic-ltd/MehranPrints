@@ -1,0 +1,41 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ pay.payment_no }} · Payment voucher</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
+</head>
+<body class="doc-body">
+<div class="doc-bar no-print">
+  {% if saved %}<div class="doc-saved">{% icon 'sparkles' 30 %}<div><b>Payment saved · {{ pay.payment_no }}</b><span>{{ pay.amount|rs }} to {{ pay.vendor.name }} from {{ pay.account }}</span></div></div>{% endif %}
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print voucher</button>
+  {% if back %}<a class="btn" href="{{ back }}">{% ui 'arrow-left' %} Back</a>{% endif %}
+  {% if pay.bill %}<a class="btn" href="{% url 'bill_detail' pay.bill.pk %}">Bill {{ pay.bill.bill_no }}</a>{% endif %}
+  <a class="btn" href="{% url 'vendor_ledger' pay.vendor.pk %}">Vendor ledger</a>
+</div>
+<div class="a4 receipt">
+  {% for copy in "Vendor copy,Office copy"|split %}
+  <section class="rcpt">
+    <header class="doc-h">
+      <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}{% if profile.phone %}<span>{{ profile.phone }}</span>{% endif %}</div></div>
+      <div class="doc-title"><h1>Payment voucher</h1><span class="urdu doc-ur">ادائیگی واؤچر</span><span class="copy">{{ copy }}</span></div>
+    </header>
+    <div class="doc-meta">
+      <div><small>Voucher no.</small><b>{{ pay.payment_no }}</b></div>
+      <div><small>Date · تاریخ</small><b>{{ pay.date|date:"j M Y" }}</b></div>
+      <div><small>Against bill</small><b>{% if pay.bill %}{{ pay.bill.bill_no }}{% if pay.bill.vendor_bill_no %} ({{ pay.bill.vendor_bill_no }}){% endif %}{% else %}Advance{% endif %}</b></div>
+      <div><small>Paid by · طریقہ</small><b>{{ pay.get_method_display }}</b></div>
+    </div>
+    <div class="rcpt-body">
+      <p>Paid to <b>{{ pay.vendor.name }}</b> the sum of</p>
+      <div class="rcpt-amount"><b>{{ pay.amount|rs }}</b><span>{{ pay.amount|in_words }}</span></div>
+      <p class="dim">{% if pay.bill %}towards bill {{ pay.bill.bill_no }} ({{ pay.bill.date|date:"j M Y" }}, total {{ pay.bill.total|rs }}). Balance left on this bill <b>{{ bill_after|rs }}</b>.{% else %}as an advance / on account.{% endif %}
+        Paid from {{ pay.account }}{% if pay.reference %} · ref {{ pay.reference }}{% endif %}.{% if pay.notes %} {{ pay.notes }}{% endif %}</p>
+      <p class="dim">We owe {{ pay.vendor.name }} after this payment: <b>{{ after|rs }}</b>{% if after < 0 %} (advance with them){% endif %}</p>
+    </div>
+    <div class="doc-sign"><div><span></span>Received by (vendor) · وصول کنندہ</div><div><span></span>Paid by · ادا کنندہ{% if pay.member %}<br><b>{{ pay.member }}</b>{% endif %}</div><div><span></span>Approved by · منظور کنندہ</div></div>
+  </section>
+  {% if forloop.first %}<div class="cut">✂ ·····························································</div>{% endif %}
+  {% endfor %}
+</div>
+<script src="{% static 'erp/js/app.js' %}"></script>
+</body></html>

@@ -1,0 +1,34 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Statement · {{ v.name }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
+</head>
+<body class="doc-body">
+<div class="doc-bar no-print">
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print / Save as PDF</button>
+  <a class="btn" href="{% url 'vendor_ledger' v.pk %}">{% ui 'arrow-left' %} Back to ledger</a>
+</div>
+<div class="a4">
+  <header class="doc-h">
+    <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}{% if profile.phone %}<span>{{ profile.phone }}</span>{% endif %}</div></div>
+    <div class="doc-title"><h1>Vendor account</h1><span class="copy">{% if start %}{{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}{% else %}All transactions{% endif %}</span></div>
+  </header>
+  <div class="doc-parties">
+    <div><small>Vendor</small><b>{{ v.name }}</b>{% if v.contact_person %}<span>Attn: {{ v.contact_person }}</span>{% endif %}<span>{{ v.address }}{% if v.address and v.city %}, {% endif %}{{ v.city }}</span></div>
+    <div class="amount-due"><small>Balance as of {{ today|date:"j M Y" }}</small><b>{{ closing|rs }}</b><span>{% if closing > 0 %}payable by {{ profile.name }}{% elif closing < 0 %}advance with vendor{% else %}fully settled{% endif %}</span></div>
+  </div>
+  <table class="doc-table">
+    <thead><tr><th>Date</th><th>Details</th><th style="text-align:right">Billed</th><th style="text-align:right">Paid</th><th style="text-align:right">Balance</th></tr></thead>
+    <tbody>
+      <tr><td>{{ start|date:"j M Y"|default:"" }}</td><td><b>Opening balance</b></td><td></td><td></td><td style="text-align:right"><b>{{ opening|money }}</b></td></tr>
+      {% for r in rows %}<tr><td>{{ r.date|date:"j M Y" }}</td>
+        <td>{% if r.kind == 'bill' %}Bill {{ r.obj.bill_no }}{% if r.obj.vendor_bill_no %} · your bill {{ r.obj.vendor_bill_no }}{% endif %}{% else %}Payment {{ r.obj.payment_no }} · {{ r.obj.get_method_display }}{% if r.obj.reference %} · {{ r.obj.reference }}{% endif %}{% if r.obj.bill %} · for {{ r.obj.bill.bill_no }}{% endif %}{% endif %}</td>
+        <td style="text-align:right">{% if r.credit %}{{ r.credit|money }}{% endif %}</td><td style="text-align:right">{% if r.debit %}{{ r.debit|money }}{% endif %}</td><td style="text-align:right"><b>{{ r.balance|money }}</b></td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><td></td><td><b>Totals / closing balance</b></td><td style="text-align:right"><b>{{ billed|money }}</b></td><td style="text-align:right"><b>{{ paid|money }}</b></td><td style="text-align:right"><b>{{ closing|money }}</b></td></tr></tfoot>
+  </table>
+  <div class="doc-footer">Please let us know if your records differ.</div>
+</div>
+<script src="{% static 'erp/js/app.js' %}"></script>
+</body></html>

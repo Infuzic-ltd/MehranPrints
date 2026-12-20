@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Receive payment · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'accounts' %}" class="dim" style="font-weight:500">{% bi "Accounts" %} /</a> {% bi "Receive payment" %}{% endblock %}
+{% block subheading %}Full or part payment against an invoice, or an advance{% endblock %}
+{% block content %}
+{% if not customer %}
+<form class="card" style="max-width:640px" method="get">
+  <div class="card-h">{% icon 'exporter' 26 %}<h3>{% bi "Who paid?" %}</h3></div>
+  <select class="combo" name="customer" data-placeholder="Search customer by name or city…" data-autosubmit>
+    <option value=""></option>
+    {% for x in customers %}<option value="{{ x.pk }}" data-color="{{ x.color }}" data-initials="{{ x.initials }}" data-sub="{{ x.city }}">{{ x.name }}</option>{% endfor %}
+  </select>
+</form>
+{% else %}
+{% for e in errors %}<div class="msg error" style="margin-bottom:10px">{{ e }}</div>{% endfor %}
+<div class="grid g-2-1">
+  <form class="card" method="post" data-payform>{% csrf_token %}
+    <input type="hidden" name="back" value="{{ back }}">
+    <div class="inv-cust"><span class="avatar" style="background:{{ customer.color }}">{{ customer.initials }}</span>
+      <div><b>{{ customer.name }}</b><small>{{ customer.city }}{% if customer.contact_person %} · {{ customer.contact_person }}{% endif %}</small></div>
+      {% if not invoice %}<a class="dim" href="{% url 'payment_new' %}" style="margin-left:auto;font-size:12px">{% bi "Change" %}</a>{% endif %}</div>
+    {% if invoice %}<div class="msg info" style="margin:12px 0">For invoice <b>{{ invoice.invoice_no }}</b> · total {{ invoice.total|rs }} · paid {{ invoice.paid|rs }} · <b>due {{ invoice.balance|rs }}</b></div>{% endif %}
+    {% include "erp/accounts/_payfields.html" %}
+  </form>
+  <aside class="card sticky-card">
+    <div class="card-h">{% icon 'ledger' 26 %}<h3>{{ customer.name }}</h3></div>
+    <div class="big-bal"><small>{% bi "Total balance" %}</small><b class="money {% if balance > 0 %}due{% else %}in{% endif %}">{{ balance|rs }}</b><span class="dim">{% if balance < 0 %}advance with us{% elif balance > 0 %}they owe us{% else %}all settled{% endif %}</span></div>
+    {% for i in open_invoices %}<a class="line-row" href="{% url 'invoice_detail' i.pk %}"><div><b>{{ i.invoice_no }}</b><small>{{ i.date|date:"j M" }} · total {{ i.total|rs:0 }}{% if i.paid %} · paid {{ i.paid|rs:0 }}{% endif %}</small></div><span class="money">{{ i.balance|rs:0 }}</span>{% include "erp/accounts/_state.html" %}</a>
+    {% empty %}<div class="dim" style="font-size:13px">{% bi "No open invoices." %}</div>{% endfor %}
+    {% if 'ledgers' in can %}<a class="btn wide mt-s" href="{% url 'customer_ledger' customer.pk %}">{% ui 'book' %} {% bi "Full ledger" %}</a>{% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

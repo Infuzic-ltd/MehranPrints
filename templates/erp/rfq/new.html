@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block title %}New enquiry · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'rfq_list' %}" class="dim" style="font-weight:500">{% bi "Enquiries" %} /</a> {% bi "New enquiry" %} (RFQ){% endblock %}
+{% block subheading %}What does the customer want printed? Add one row per design, with a reference photo.{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="grid g-2-1">
+  <div>
+    <div id="rfqRows"></div>
+    <button type="button" class="btn add-row" id="addRow">{% ui 'plus' %} {% bi "Add another design" %}</button>
+  </div>
+  <div class="card sticky-card">
+    <div class="card-h">{% icon 'exporter' 26 %}<h3>{% bi "Customer" %}</h3></div>
+    <div class="field">{% include "erp/_combo_customer.html" %}<div class="dim" style="margin-top:6px;font-size:12px">New customer? Type the name and tap “Add”.</div></div>
+    <div class="field"><label for="cp">{% bi "Contact person" %}</label><input class="kin" id="cp" name="contact_person" placeholder="Merchandiser name"></div>
+    <div class="field"><div class="flabel">{% bi "Received via" %}</div><div class="choices" style="grid-template-columns:1fr 1fr">
+      {% for k, label in channels %}<label class="choice"><input type="radio" name="channel" value="{{ k }}" {% if forloop.first %}checked{% endif %}><span style="min-height:58px">{% bi label %}</span></label>{% endfor %}</div></div>
+    <div class="field"><div class="flabel">{% bi "Required by" %}</div><input type="hidden" name="required_by" data-datepicker data-min="today"></div>
+    <div class="field"><label for="nt">{% bi "Notes" %}</label><textarea class="kin" id="nt" name="notes" placeholder="Target price, buyer, special instructions…"></textarea></div>
+    <button class="k-submit" type="submit">{% icon 'approved' 30 %} {% bi "Save enquiry → add prices" %}</button>
+  </div>
+</div>
+</form>
+
+<template id="rowTpl">
+<div class="card rfq-row">
+  <input type="hidden" name="row" value="__i__">
+  <div class="card-h"><span class="rfq-n badge hot">__n__</span><h3>{% bi "Design" %}</h3><span class="spacer"></span><button type="button" class="btn rfq-del">✕ {% bi "Remove" %}</button></div>
+  <div class="rfq-grid">
+    <div>{% include "erp/_mediapick.html" with name="items-__i__-reference" label="Design reference photo" %}</div>
+    <div>
+      <div class="field"><label>{% bi "Design name" %}</label><input class="kin" name="items-__i__-design_name" placeholder="e.g. Varsity Arch" required></div>
+      <div class="grid g-1-1" style="gap:10px">
+        <div class="field"><label>{% bi "Product" %}</label><select class="kin" name="items-__i__-product">{% for p in products %}<option value="{{ p.pk }}">{{ p.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label>{% bi "Technique" %}</label><select class="kin" name="items-__i__-technique">{% for t in techniques %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:10px">
+    <div class="field"><label>{% bi "Position" %}</label><select class="kin" name="items-__i__-position">{% for p in positions %}<option>{{ p }}</option>{% endfor %}</select></div>
+    <div class="field"><label>{% bi "Print colours" %}</label><input class="kin" name="items-__i__-print_colors" inputmode="numeric" value="1"></div>
+    <div class="field"><label>{% bi "Print size" %}</label><input class="kin" name="items-__i__-print_size" placeholder="A4 / 10×12 in"></div>
+    <div class="field"><label>{% bi "Quantity (pcs)" %}</label><input class="kin" name="items-__i__-qty" inputmode="numeric" placeholder="5000" required></div>
+  </div>
+  <div class="field"><div class="flabel">{% bi "Body colours" %}</div>{% include "erp/_colorpick.html" with name="items-__i__-colors" %}</div>
+  <div class="field" style="margin:0"><label>{% bi "Notes" %}</label><input class="kin" name="items-__i__-notes" placeholder="Puff ink on logo, plastisol…"></div>
+</div>
+</template>
+{% endblock %}

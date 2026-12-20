@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Customer balances · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'accounts' %}" class="dim" style="font-weight:500">{% bi "Accounts" %} /</a> {% bi "Customer ledgers" %}{% endblock %}
+{% block subheading %}Everyone's balance · total receivable {{ total|rs }}{% endblock %}
+{% block content %}
+<div class="card" style="padding:6px 8px">
+<table class="table">
+  <thead><tr><th>{% bi "Customer" %}</th><th>{% bi "City" %}</th><th style="text-align:right">{% bi "Open invoices" %}</th><th>{% bi "Last payment" %}</th><th style="text-align:right">{% bi "Balance" %}</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr onclick="location.href='{% url 'customer_ledger' r.c.pk %}'" style="cursor:pointer">
+    <td><div style="display:flex;gap:10px;align-items:center"><span class="avatar sm" style="background:{{ r.c.color }}">{{ r.c.initials }}</span><b>{{ r.c.name }}</b></div></td>
+    <td class="dim">{{ r.c.city }}</td>
+    <td class="num" style="text-align:right">{{ r.open|default:"–" }}</td>
+    <td>{% if r.last_payment %}{{ r.last_payment.amount|rs:0 }} <span class="dim">· {{ r.last_payment.date|naturalday:"j M" }}</span>{% else %}<span class="dim">–</span>{% endif %}</td>
+    <td class="num" style="text-align:right"><b class="{% if r.balance > 0 %}due{% elif r.balance < 0 %}in{% endif %}">{{ r.balance|rs }}</b>{% if r.balance < 0 %}<div class="dim" style="font-size:11px">advance</div>{% endif %}</td>
+    <td class="dim" style="text-align:right">Ledger →</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

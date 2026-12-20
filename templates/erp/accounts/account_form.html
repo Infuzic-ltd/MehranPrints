@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block title %}{% if acc.pk %}{{ acc.name }}{% else %}New account{% endif %} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'billing_setup' %}" class="dim" style="font-weight:500">{% bi "Bank & billing setup" %} /</a> {% if acc.pk %}{{ acc.name }}{% else %}New {{ acc.get_kind_display|lower }}{% endif %}{% endblock %}
+{% block subheading %}Money received and spent is recorded against this account{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="grid g-2-1" id="accForm">{% csrf_token %}
+  <div class="card">
+    <div class="field"><div class="flabel">{% bi "Type" %}</div><div class="choices" style="grid-template-columns:repeat(3,1fr)">
+      {% for k, label in kinds %}<label class="choice"><input type="radio" name="kind" value="{{ k }}" {% if acc.kind == k %}checked{% endif %}><span>{% if k == 'cash' %}{% icon 'money-bag' 36 %}{% elif k == 'bank' %}{% icon 'bank' 36 %}{% else %}{% icon 'mobile-phone' 36 %}{% endif %}{{ label }}</span></label>{% endfor %}</div></div>
+    <div class="field"><label for="nm">{% bi "Short name" %}</label><input class="kin" id="nm" name="name" value="{{ acc.name }}" placeholder="e.g. Meezan current · Cash in hand" required>{% if errors.name %}<div class="ferr">{{ errors.name }}</div>{% endif %}</div>
+    <div class="bank-only">
+      <div class="grid g-1-1" style="gap:12px">
+        <div class="field"><label>{% bi "Bank / wallet name" %}</label><input class="kin" name="bank_name" value="{{ acc.bank_name }}" placeholder="Meezan Bank, HBL, JazzCash…"></div>
+        <div class="field"><label>{% bi "Branch" %}</label><input class="kin" name="branch" value="{{ acc.branch }}" placeholder="optional"></div></div>
+      <div class="field"><label>{% bi "Account title" %}</label><input class="kin" name="account_title" value="{{ acc.account_title }}" placeholder="Exactly as on the cheque book">{% if errors.account_title %}<div class="ferr">{{ errors.account_title }}</div>{% endif %}</div>
+      <div class="grid g-1-1" style="gap:12px">
+        <div class="field"><label>{% bi "Account number" %}</label><input class="kin" name="account_number" value="{{ acc.account_number }}"></div>
+        <div class="field"><label>SWIFT / BIC</label><input class="kin" name="swift" value="{{ acc.swift }}" placeholder="for foreign customers"></div></div>
+      <div class="field"><label>IBAN</label><input class="kin mono" name="iban" value="{{ acc.iban }}" placeholder="PK36 XXXX 0000 0000 0000 0000">{% if errors.iban %}<div class="ferr">{{ errors.iban }}</div>{% endif %}</div>
+    </div>
+    <div class="grid g-1-1" style="gap:12px">
+      <div class="field"><label>{% bi "Opening balance (Rs)" %}</label><input class="kin" name="opening_balance" inputmode="decimal" value="{{ acc.opening_balance }}"><div class="dim" style="font-size:12px;margin-top:4px">Money in it on the start date. Minus for an overdraft.</div></div>
+      <div class="field"><div class="flabel">{% bi "Start date" %}</div><input type="hidden" name="opening_date" data-datepicker data-required="1" value="{{ acc.opening_date|date:'Y-m-d' }}"></div></div>
+    <div class="field"><div class="flabel">{% bi "Colour" %}</div><div class="swatch-row">{% for c in colors %}<label><input type="radio" name="color" value="{{ c }}" {% if acc.color == c %}checked{% endif %}><i style="background:{{ c }}"></i></label>{% endfor %}</div></div>
+    <label class="toggle-big"><input type="checkbox" name="active" value="1" {% if acc.active %}checked{% endif %} onchange="this.form.querySelector('[name=active][type=hidden]').disabled=this.checked"> {% bi "Active (shows in forms)" %}</label>
+    <input type="hidden" name="active" value="0" {% if acc.active %}disabled{% endif %}>
+  </div>
+  <aside class="card sticky-card bank-only">
+    <div class="card-h">{% icon 'printer' 26 %}<h3>{% bi "On invoices" %}</h3></div>
+    <label class="toggle-big"><input type="checkbox" name="show_on_invoice" value="1" {% if acc.show_on_invoice %}checked{% endif %}> {% bi "Print these bank details on invoices" %}</label>
+    <div class="field mt-s"><div class="flabel">{% bi "Payment QR code" %}</div>
+      {% if acc.qr_image %}<div class="qr-prev"><img src="{{ acc.qr_image.url }}" alt=""><label class="dim"><input type="checkbox" name="remove_qr" value="1"> {% bi "Remove this QR" %}</label></div>{% endif %}
+      {% include "erp/_mediapick.html" with name="qr_image" label="Upload your bank's QR" %}
+      <div class="dim" style="font-size:12px;margin-top:6px">Best: download the <b>Raast / merchant QR</b> from your bank app and upload it here. Customers scan it in their banking app to pay.</div></div>
+    <label class="toggle-big"><input type="checkbox" name="auto_qr" value="1" {% if acc.auto_qr %}checked{% endif %}> {% bi "No QR uploaded? Print a QR with the bank details (title, IBAN, amount, invoice no.)" %}</label>
+    {% if sample_qr and not acc.qr_image %}<div class="qr-prev">{% qr_svg sample_qr 3 %}<small class="dim">Bank-details QR preview. Phones show it as text to copy; it is not a Raast payment QR.</small></div>{% endif %}
+    <button class="k-submit mt-s" type="submit">{% icon 'approved' 30 %} {% bi "Save account" %}</button>
+  </aside>
+  <div class="cash-only card sticky-card"><button class="k-submit" type="submit">{% icon 'approved' 30 %} {% bi "Save" %}</button></div>
+</form>
+{% endblock %}

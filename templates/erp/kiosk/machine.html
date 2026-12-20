@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block kiosk %}
+<header class="k-head"><a class="k-back big" href="{% url 'kiosk' %}">{% ui 'arrow-left' %} Back</a>{% icon a.icon 64 %}<div><h1>{{ a.label }}</h1><div class="urdu">{{ a.urdu }}</div></div>{% include "erp/kiosk/_userchip.html" %}</header>
+<div class="floor">
+  {% for m in machines %}
+  <form method="post" class="card mcard {{ m.status }}" style="--c:{% if m.status == 'running' %}var(--green){% elif m.status == 'setup' %}var(--amber){% elif m.status == 'maintenance' %}var(--red){% else %}var(--slate){% endif %}">{% csrf_token %}
+    <input type="hidden" name="machine" value="{{ m.pk }}">
+    <div class="head">{% if m.kind == 'screen' or m.kind == 'manual_press' %}{% icon 'machine' 54 %}{% else %}{% icon 'heat' 54 %}{% endif %}
+      <div><h3>{{ m.name }}</h3><div class="spec">{{ m.model_name }} {{ m.spec }}</div><span class="status {{ m.status }}" style="margin-top:6px">{{ m.get_status_display }}</span></div></div>
+    <div class="choices" style="grid-template-columns:1fr 1fr;margin-top:14px">
+      <button class="btn" name="status" value="running" style="padding:14px">🟢 Running</button>
+      <button class="btn" name="status" value="setup" style="padding:14px">🟡 Setup</button>
+      <button class="btn" name="status" value="idle" style="padding:14px">⚪ Idle</button>
+      <button class="btn" name="status" value="maintenance" style="padding:14px">🔧 Repair</button>
+    </div>
+  </form>
+  {% endfor %}
+</div>
+{% endblock %}

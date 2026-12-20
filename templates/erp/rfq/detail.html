@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ e.rfq_no }} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'rfq_list' %}" class="dim" style="font-weight:500">{% bi "Enquiries" %} /</a> {{ e.rfq_no }}{% if e.quote_no %} <span class="dim" style="font-weight:500">· {{ e.quote_no }}</span>{% endif %}{% endblock %}
+{% block subheading %}{{ e.customer.name }} · received {{ e.created_at|naturaltime }} via {{ e.get_channel_display }}{% if e.created_by %} · logged by {{ e.created_by }}{% endif %}{% endblock %}
+{% block content %}
+<div class="rfq-flow">
+  {% for k, label in e.STATUS %}{% if k != 'lost' %}<span class="{% if k == e.status %}on{% endif %}">{% bi label %}</span>{% endif %}{% endfor %}
+  {% if e.status == 'lost' %}<span class="on lost">{% bi "Lost" %}</span>{% endif %}
+</div>
+<form method="post" id="priceForm">{% csrf_token %}
+<div class="grid g-2-1">
+  <div class="card">
+    <div class="card-h">{% icon 'challan' 26 %}<h3>{% bi "Designs & prices" %}</h3><span class="spacer"></span><span class="chip rfq-{{ e.status }}">{{ e.get_status_display }}</span></div>
+    <table class="table price-table">
+      <thead><tr><th>{% bi "Reference" %}</th><th>{% bi "Design" %}</th><th style="text-align:right">{% bi "Qty" %}</th><th style="width:150px">{% bi "Rate / pc (Rs)" %}</th><th style="text-align:right">{% bi "Amount" %}</th></tr></thead>
+      <tbody>
+      {% for it in items %}
+      <tr>
+        <td>{% if it.reference %}<a href="{{ it.reference.url }}" target="_blank"><img class="ref-thumb" src="{{ it.reference.url }}" alt=""></a>{% else %}<div class="ref-thumb none">{% icon it.product_type.icon 34 %}</div>{% endif %}</td>
+        <td><b>{{ it.design_name }}</b><div class="dim" style="font-size:12px">{{ it.product_type }} · {{ it.technique }} · {{ it.print_position }}<br>{{ it.print_colors }} print colour{{ it.print_colors|pluralize }}{% if it.print_size %} · {{ it.print_size }}{% endif %}</div>
+          {% if it.body_colors %}<div style="margin-top:6px">{% for n, h in it.body_colors %}<span class="cp-chip sm"><i style="background:{{ h }}"></i>{{ n }}</span>{% endfor %}</div>{% endif %}
+          {% if it.notes %}<div class="dim" style="font-size:12px;margin-top:4px">“{{ it.notes }}”</div>{% endif %}</td>
+        <td class="num" style="text-align:right">{{ it.quantity|intcomma }}</td>
+        <td><input class="kin price" name="price-{{ it.pk }}" data-item="{{ it.pk }}" data-qty="{{ it.quantity }}" inputmode="decimal" value="{{ it.unit_price|default_if_none:'' }}" placeholder="0.00" {% if not editable %}disabled{% endif %}></td>
+        <td class="num" style="text-align:right" data-amount="{{ it.pk }}">Rs {{ it.amount|floatformat:2|intcomma }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="totals">
+      <div><span>{% bi "Designs subtotal" %}</span><b id="subTotal">–</b></div>
+      <div><span>{% bi "Screen / setup charges (one-time)" %}</span><input class="kin extra" name="screen_charges" inputmode="decimal" value="{{ e.screen_charges }}" {% if not editable %}disabled{% endif %}></div>
+      <div><span>{% bi "Sample charges" %}</span><input class="kin extra" name="sample_charges" inputmode="decimal" value="{{ e.sample_charges }}" {% if not editable %}disabled{% endif %}></div>
+      <div class="grand"><span>{% bi "Quotation total" %}</span><b id="grandTotal">–</b></div>
+    </div>
+  </div>
+  <div class="grid" style="gap:18px;align-content:start">
+    <div class="card">
+      <div class="card-h">{% icon 'rocket' 24 %}<h3>{% bi "Next step" %}</h3></div>
+      {% if editable %}
+      <div class="field"><label>{% bi "Delivery (days after approval)" %}</label><input class="kin" name="delivery_days" inputmode="numeric" value="{{ e.delivery_days }}"></div>
+      <div class="field"><div class="flabel">{% bi "Quotation valid until" %}</div><input type="hidden" name="valid_until" data-datepicker data-min="today" value="{{ e.valid_until|date:'Y-m-d' }}"></div>
+      <div class="field"><label>{% bi "Terms" %}</label><textarea class="kin" name="terms" style="min-height:110px;font-size:14px">{{ e.terms }}</textarea></div>
+      <div class="next" style="flex-direction:column">
+        <button class="k-submit" name="action" value="submit">{% icon 'challan' 30 %} {% if e.quote_no %}Re-issue{% else %}Submit{% endif %} quotation</button>
+        <button class="btn" name="action" value="save" style="padding:14px">{% bi "Save prices (draft)" %}</button>
+      </div>
+      {% endif %}
+      {% if e.quote_no %}<div class="next" style="margin-top:12px">
+        <a class="btn primary" href="{% url 'quotation' e.pk %}" target="_blank">{% ui 'printer' %} {% bi "Print / PDF" %}</a>
+        {% if wa_link %}<a class="wa" style="padding:10px 14px" href="{{ wa_link }}" target="_blank" rel="noopener">{% ui 'brand-whatsapp' %} {% bi "Send on WhatsApp" %}</a>{% endif %}</div>{% endif %}
+      <div class="next" style="margin-top:12px">
+        {% if e.status == 'quoted' %}<button class="btn green" name="action" value="accepted">✓ {% bi "Customer accepted" %}</button>{% endif %}
+        {% if e.status == 'accepted' %}<button class="k-submit" name="action" value="convert">{% icon 'production' 30 %} Create {{ items|length }} job{{ items|length|pluralize }}</button>{% endif %}
+        {% if e.status == 'new' or e.status == 'quoted' %}<button class="btn" name="action" value="lost">✗ {% bi "Mark lost" %}</button>{% endif %}
+        {% if e.status == 'lost' or e.status == 'accepted' %}<button class="btn" name="action" value="reopen">↺ {% bi "Re-open" %}</button>{% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'exporter' 24 %}<h3>{% bi "Customer" %}</h3></div>
+      <b>{{ e.customer.name }}</b><div class="muted">{{ e.contact_person|default:e.customer.contact_person }}{% if e.customer.city %} · {{ e.customer.city }}{% endif %}</div>
+      <div class="kv" style="grid-template-columns:1fr 1fr"><div><small>{% bi "Required by" %}</small><b>{{ e.required_by|date:"j M Y"|default:"–" }}</b></div><div><small>{% bi "Total qty" %}</small><b class="num">{{ e.total_qty|intcomma }}</b></div></div>
+      {% if e.notes %}<p class="muted" style="margin:12px 0 0">“{{ e.notes }}”</p>{% endif %}
+      {% if e.quoted_at %}<p class="dim" style="font-size:12px;margin:10px 0 0">Quoted {{ e.quoted_at|date:"j M Y, H:i" }} by {{ e.quoted_by|default:"–" }}</p>{% endif %}
+    </div>
+    {% if jobs %}<div class="card"><div class="card-h">{% icon 'production' 24 %}<h3>{% bi "Jobs created" %}</h3></div>
+      {% for o in jobs %}<a class="row" href="{% url 'order_detail' o.pk %}"><b class="job" style="color:var(--blue-2)">{{ o.job_no }}</b><span class="grow">{{ o.design_name }}</span>{% include "erp/_stagechip.html" %}</a>{% endfor %}</div>{% endif %}
+  </div>
+</div>
+</form>
+{% endblock %}

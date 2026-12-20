@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block heading %}{% bi "Customers" %}{% endblock %}
+{% block subheading %}Your customers · who owes us fabric, approvals or stock{% endblock %}
+{% block content %}
+<form class="k-search" style="max-width:520px">{% ui 'search' %}<input name="q" value="{{ q }}" placeholder="Search customer, contact or city…"></form>
+<div class="xgrid">
+  {% for x in customers %}
+  <div class="card">
+    <div style="display:flex;gap:14px;align-items:center"><div class="xav" style="background:linear-gradient(135deg,{{ x.color }},#0e1626)">{{ x.initials }}</div>
+      <div><h3 style="font-size:16px">{{ x.name }}</h3><div class="muted" style="font-size:12.5px">{{ x.contact_person }} · {{ x.city }}{% if x.buyer_market %} → {{ x.buyer_market }}{% endif %}</div></div></div>
+    <div class="xstats"><div><b>{{ x.active }}</b><small>{% bi "Active jobs" %}</small></div><div><b style="color:{% if x.waiting %}var(--amber){% else %}inherit{% endif %}">{{ x.waiting }}</b><small>{% bi "Waiting on them" %}</small></div><div><b class="num">{{ x.total_qty|default:0|intcomma }}</b><small>{% bi "Pcs in work" %}</small></div></div>
+    {% if x.balance is not None %}<a class="cust-bal" href="{% url 'customer_ledger' x.pk %}"><span>{% if x.balance < 0 %}{% bi "Advance with us" %}{% else %}{% bi "Balance due" %}{% endif %}</span><b class="money {% if x.balance > 0 %}due{% elif x.balance < 0 %}in{% endif %}">{{ x.balance|rs:0 }}</b><em>{% bi "Ledger" %} →</em></a>{% endif %}
+    <div style="display:flex;gap:8px"><a class="btn" style="flex:1" href="{% url 'pipeline' %}?customer={{ x.pk }}">{% ui 'layout-kanban' %} {% bi "Jobs" %}</a>
+      {% if x.whatsapp %}<a class="wa" style="padding:10px 14px" target="_blank" rel="noopener" href="https://wa.me/{{ x.whatsapp }}">{% ui 'brand-whatsapp' %} {% bi "WhatsApp" %}</a>{% endif %}</div>
+  </div>
+  {% empty %}<div class="muted">No customers match “{{ q }}”.</div>{% endfor %}
+</div>
+{% endblock %}

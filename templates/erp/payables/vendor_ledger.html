@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}{{ v.name }} · Mehran Prints{% endblock %}
+{% block heading %}<a href="{% url 'vendor_list' %}" class="dim" style="font-weight:500">{% bi "Vendors" %} /</a> {{ v.name }}{% endblock %}
+{% block subheading %}{{ v.city }}{% if v.contact_person %} · {{ v.contact_person }}{% endif %}{% if v.phone %} · {{ v.phone }}{% endif %} · what they billed and what we paid{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'vendor_bills' in can %}<a class="btn primary" href="{% url 'bill_new' %}?vendor={{ v.pk }}">{% ui 'file-invoice' %} {% bi "New bill" %}</a>{% endif %}
+  {% if 'vendor_payments' in can %}<a class="btn green" href="{% url 'vendor_pay' %}?vendor={{ v.pk }}&back={{ request.path|urlencode }}">{% ui 'cash' %} {% bi "Pay vendor" %}</a>{% endif %}
+  <a class="btn" href="{% url 'vendor_statement' v.pk %}?period={{ period }}{% if start %}&start={{ start|date:'Y-m-d' }}{% endif %}{% if end %}&end={{ end|date:'Y-m-d' }}{% endif %}">{% ui 'printer' %} {% bi "Print statement" %}</a>
+  {% if 'vendor_bills' in can %}<a class="btn" href="{% url 'vendor_edit' v.pk %}">{% ui 'edit' %} {% bi "Edit" %}</a>{% endif %}
+  {% if wa %}<a class="wa" target="_blank" rel="noopener" href="{{ wa }}">{% ui 'brand-whatsapp' %} {% bi "Ask for statement" %}</a>{% endif %}
+  <span style="margin-left:auto">{% include "erp/accounts/_period.html" %}</span>
+</div>
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--slate)">{% icon 'ledger' 34 %}<span class="label">{% bi "Opening" %}{% if start %} on {{ start|date:"j M" }}{% endif %}</span><span class="value money sm">{{ opening|rs }}</span><span class="foot">{% if not start %}brought forward{% endif %}</span></div>
+  <div class="card kpi" style="--tone:var(--orange)">{% icon 'receipt' 34 %}<span class="label">{% bi "Billed" %}</span><span class="value money sm">{{ billed|rs }}</span><span class="foot">bills in this period</span></div>
+  <div class="card kpi" style="--tone:var(--blue)">{% icon 'money-bag' 34 %}<span class="label">{% bi "Paid" %}</span><span class="value money sm">{{ paid|rs }}</span><span class="foot">payments made</span></div>
+  <div class="card kpi" style="--tone:{% if balance > 0 %}var(--amber){% else %}var(--green){% endif %}">{% icon 'balance-scale' 34 %}<span class="label">{% bi "We owe now" %}</span><span class="value money sm">{{ balance|rs }}</span><span class="foot">{% if balance > 0 %}still to pay{% elif balance < 0 %}advance with them{% else %}all settled ✓{% endif %}</span></div>
+</section>
+<div class="grid g-2-1 mt">
+  <section class="card" style="padding:6px 8px">
+    <table class="table ledger">
+      <thead><tr><th>{% bi "Date" %}</th><th>{% bi "Details" %}</th><th style="text-align:right">{% bi "Billed" %}</th><th style="text-align:right">{% bi "Paid" %}</th><th style="text-align:right">{% bi "Balance" %}</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        {% if r.kind == 'bill' %}
+        <tr onclick="location.href='{% url 'bill_detail' r.obj.pk %}'" style="cursor:pointer"><td>{{ r.date|date:"j M Y" }}</td>
+          <td>{% icon 'receipt' 20 %} <b>Bill {{ r.obj.bill_no }}</b> {% include "erp/accounts/_state.html" with i=r.obj %}<div class="dim" style="font-size:12px">{% if r.obj.vendor_bill_no %}their no. {{ r.obj.vendor_bill_no }} · {% endif %}{% for l in r.obj.lines.all|slice:":3" %}{{ l.description|truncatechars:30 }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></td>
+          <td class="num" style="text-align:right">{{ r.credit|money }}</td><td></td><td class="num" style="text-align:right"><b>{{ r.balance|money }}</b></td></tr>
+        {% else %}
+        <tr onclick="location.href='{% url 'vendor_voucher' r.obj.pk %}'" style="cursor:pointer"><td>{{ r.date|date:"j M Y" }}</td>
+          <td>{% icon 'money-bag' 20 %} <b>Payment {{ r.obj.payment_no }}</b><div class="dim" style="font-size:12px">{% if r.obj.bill %}for {{ r.obj.bill.bill_no }}{% else %}advance{% endif %} · {{ r.obj.get_method_display }} from {{ r.obj.account }}{% if r.obj.reference %} · {{ r.obj.reference }}{% endif %}</div></td>
+          <td></td><td class="num out" style="text-align:right">{{ r.debit|money }}</td><td class="num" style="text-align:right"><b>{{ r.balance|money }}</b></td></tr>
+        {% endif %}
+        {% empty %}<tr><td colspan="5"><div class="empty slim"><div class="dim">Nothing in this period.</div></div></td></tr>{% endfor %}
+        <tr class="opening"><td>{{ start|date:"j M Y"|default:"" }}</td><td><b>{% bi "Opening balance" %}</b></td><td></td><td></td><td class="num" style="text-align:right"><b>{{ opening|money }}</b></td></tr>
+      </tbody>
+      <tfoot><tr><td></td><td><b>{% bi "Closing balance" %}</b></td><td class="num" style="text-align:right">{{ billed|money }}</td><td class="num" style="text-align:right">{{ paid|money }}</td><td class="num" style="text-align:right"><b>{{ closing|money }}</b></td></tr></tfoot>
+    </table>
+  </section>
+  <aside>
+    <section class="card">
+      <div class="card-h">{% icon 'warning' 24 %}<h3>{% bi "Open bills" %}</h3></div>
+      {% for b in open_bills %}<a class="line-row" href="{% url 'bill_detail' b.pk %}"><div><b>{{ b.bill_no }}</b><small>{{ b.date|date:"j M" }} · pay by {{ b.due_date|date:"j M" }}{% if b.paid %} · paid {{ b.paid|rs:0 }}{% endif %}</small></div><span class="money">{{ b.balance|rs:0 }}</span>{% include "erp/accounts/_state.html" with i=b %}</a>
+      {% empty %}<div class="empty slim">{% icon 'approved' 40 %}<div>No open bills.</div></div>{% endfor %}
+    </section>
+    <section class="card mt">
+      <div class="card-h">{% icon 'stock' 24 %}<h3>{% bi "Deliveries not billed yet" %}</h3></div>
+      {% for r in unbilled %}<a class="line-row" href="{% url 'grn_detail' r.pk %}"><div><b>{{ r.grn_no }}</b><small>{{ r.date|date:"j M" }} · {% for l in r.lines.all|slice:":2" %}{{ l.qty|qty }} {{ l.material.get_unit_display }} {{ l.material.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if r.lines.all|length > 2 %} …{% endif %}</small></div></a>
+      {% empty %}<div class="dim" style="font-size:13px">All deliveries are billed.</div>{% endfor %}
+      {% if unbilled and 'vendor_bills' in can %}<a class="btn wide mt-s" href="{% url 'bill_new' %}?vendor={{ v.pk }}">{% ui 'file-invoice' %} {% bi "Make bill from these" %}</a>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

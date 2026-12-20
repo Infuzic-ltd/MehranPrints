@@ -1,0 +1,121 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Accounts · Mehran Prints{% endblock %}
+{% block heading %}{% bi "Accounts" %}{% endblock %}
+{% block subheading %}Who owes us, what came in, what went out · {{ now|date:"F Y" }}{% endblock %}
+{% block content %}
+<div class="acc-actions">
+  {% if 'invoices' in can %}<a class="btn primary" href="{% url 'invoice_new' %}">{% ui 'file-invoice' %} {% bi "New invoice" %}</a>{% endif %}
+  {% if 'payments' in can %}<a class="btn green" href="{% url 'payment_new' %}">{% ui 'cash' %} {% bi "Receive payment" %}</a>{% endif %}
+  {% if 'vendor_payments' in can %}<a class="btn" href="{% url 'vendor_pay' %}">{% ui 'cash' %} {% bi "Pay vendor" %}</a>{% endif %}
+  {% if 'expenses' in can %}<a class="btn" href="{% url 'kiosk_expense' %}?back={% url 'accounts' %}">{% ui 'receipt-2' %} {% bi "Add expense" %}</a>{% endif %}
+  <a class="btn" href="{% url 'ledger' %}">{% ui 'book' %} {% bi "Cash & bank ledger" %}</a>
+  <a class="btn" href="{% url 'customer_balances' %}">{% ui 'users' %} {% bi "Customer balances" %}</a>
+</div>
+<section class="grid g-kpi{% if payable or 'vendor_bills' in can %} six{% endif %}">
+  <a class="card kpi" style="--tone:var(--amber)" href="{% url 'customer_balances' %}">{% icon 'ledger' 38 %}
+    <span class="label">{% bi "Customers owe us" %}</span><span class="value money">{{ receivable|rs:0 }}</span>
+    <span class="foot">{{ open_count }} open invoice{{ open_count|pluralize }}</span></a>
+  <a class="card kpi" style="--tone:var(--red)" href="{% url 'invoice_list' %}?state=overdue">{% icon 'warning' 38 %}
+    <span class="label">{% bi "Overdue" %}</span><span class="value money">{{ overdue_total|rs:0 }}</span>
+    <span class="foot">{{ overdue|length }} invoice{{ overdue|length|pluralize }} past due date</span></a>
+  <div class="card kpi" style="--tone:var(--green)">{% icon 'dollar-banknote' 38 %}
+    <span class="label">{% bi "Received this month" %}</span><span class="value money">{{ month_in|rs:0 }}</span>
+    <span class="foot">customer payments</span></div>
+  <a class="card kpi" style="--tone:var(--orange)" href="{% url 'expense_list' %}">{% icon 'money-with-wings' 38 %}
+    <span class="label">{% bi "Spent this month" %}</span><span class="value money">{{ month_out|rs:0 }}</span>
+    <span class="foot">today {{ today_out|rs:0 }}{% if vend_month %} · vendors {{ vend_month|rs:0 }}{% endif %}</span></a>
+  {% if payable or 'vendor_bills' in can %}<a class="card kpi" style="--tone:var(--violet)" href="{% url 'vendor_list' %}">{% icon 'receipt' 38 %}
+    <span class="label">{% bi "We owe vendors" %}</span><span class="value money">{{ payable|rs:0 }}</span>
+    <span class="foot">{% if bills_overdue %}{{ bills_overdue }} bill{{ bills_overdue|pluralize }} overdue{% else %}nothing overdue{% endif %}</span></a>{% endif %}
+  <a class="card kpi" style="--tone:var(--blue)" href="{% url 'ledger' %}">{% icon 'bank' 38 %}
+    <span class="label">{% bi "Cash + bank now" %}</span><span class="value money">{{ all_total|rs:0 }}</span>
+    <span class="foot">cash {{ cash_total|rs:0 }} · bank {{ bank_total|rs:0 }}</span></a>
+</section>
+
+<div class="grid g-2-1 mt">
+  <section class="card">
+    <div class="card-h"><h3>{% bi "Money in vs out" %} · last 14 days</h3>
+      <div class="legend-inline" style="margin-left:14px"><span><i style="background:var(--green)"></i>Received</span><span><i style="background:var(--orange)"></i>Spent + paid</span></div></div>
+    <div class="flow-chart">
+      {% for f in flow %}<div class="fc-day">
+        <div class="fc-bars"><i class="in" style="height:{{ f.hin }}%"><em>{{ f.in|rs:0 }}</em></i><i class="out" style="height:{{ f.hout }}%"><em>{{ f.out|rs:0 }}</em></i></div>
+        <small>{{ f.d|date:"j" }}</small></div>{% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h3>{% bi "Cash & bank balances" %}</h3><span class="spacer"></span>{% if 'bank_setup' in can %}<a class="dim" href="{% url 'billing_setup' %}">Setup →</a>{% endif %}</div>
+    <div class="acc-list">
+      {% for a in accounts %}<a class="acc-row" href="{% url 'ledger' %}?account={{ a.pk }}">{% icon a.icon 34 %}
+        <div><b>{{ a.name }}</b><small>{% if a.kind == 'cash' %}Cash in hand{% else %}{{ a.bank_name }}{% if a.account_number %} · …{{ a.account_number|slice:"-4:" }}{% endif %}{% endif %}</small></div>
+        <span class="money {% if a.current_balance < 0 %}neg{% endif %}">{{ a.current_balance|rs }}</span></a>
+      {% empty %}<div class="empty">{% icon 'bank' 60 %}<div>No accounts yet.</div>{% if 'bank_setup' in can %}<a class="btn primary" href="{% url 'billing_setup' %}">Set up cash & bank</a>{% endif %}</div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="grid g-1-1 mt">
+  <section class="card">
+    <div class="card-h">{% icon 'warning' 24 %}<h3>{% bi "Overdue invoices" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'invoice_list' %}?state=overdue">All →</a></div>
+    {% for i in overdue %}<a class="line-row" href="{% url 'invoice_detail' i.pk %}">
+      <span class="avatar sm" style="background:{{ i.customer.color }}">{{ i.customer.initials }}</span>
+      <div><b>{{ i.invoice_no }}</b> · {{ i.customer.name }}<small>due {{ i.due_date|date:"j M" }} · billed {{ i.total|rs:0 }}</small></div>
+      <span class="money">{{ i.balance|rs:0 }}</span><span class="chip inv-overdue">{{ i.days_overdue }}d late</span></a>
+    {% empty %}<div class="empty slim">{% icon 'approved' 44 %}<div>Nothing overdue. 🎉</div></div>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-h">{% icon 'ledger' 24 %}<h3>{% bi "Who owes the most" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'customer_balances' %}">All customers →</a></div>
+    {% for c, bal in debtors %}<a class="line-row" href="{% url 'customer_ledger' c.pk %}">
+      <span class="avatar sm" style="background:{{ c.color }}">{{ c.initials }}</span>
+      <div><b>{{ c.name }}</b><small>{{ c.city }}{% if c.contact_person %} · {{ c.contact_person }}{% endif %}</small></div>
+      <span class="money">{{ bal|rs:0 }}</span><span class="dim">Ledger →</span></a>
+    {% empty %}<div class="empty slim">{% icon 'approved' 44 %}<div>No one owes anything.</div></div>{% endfor %}
+  </section>
+</div>
+
+<div class="grid g-1-1 mt">
+  <section class="card">
+    <div class="card-h">{% icon 'dollar-banknote' 24 %}<h3>{% bi "Latest payments" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'ledger' %}">Ledger →</a></div>
+    {% for p in recent_payments %}<a class="line-row" href="{% url 'payment_receipt' p.pk %}">
+      <span class="avatar sm" style="background:{{ p.customer.color }}">{{ p.customer.initials }}</span>
+      <div><b>{{ p.customer.name }}</b><small>{{ p.receipt_no }} · {% if p.invoice %}{{ p.invoice.invoice_no }}{% else %}advance{% endif %} · {{ p.get_method_display }} → {{ p.account }} · {{ p.date|date:"j M" }}</small></div>
+      <span class="money in">+{{ p.amount|rs:0 }}</span></a>
+    {% empty %}<div class="empty slim"><div class="dim">No payments yet.</div></div>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-h">{% icon 'money-with-wings' 24 %}<h3>{% bi "Spent this month by category" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'expense_list' %}">Expenses →</a></div>
+    <div class="cat-bars">
+    {% for c in by_cat %}<div class="cat-bar">{% icon c.category__icon 26 %}<span class="nm">{{ c.category__name }}</span>
+      <span class="track"><i style="width:{{ c.pct }}%;background:{{ c.category__color }}"></i></span><b class="money">{{ c.s|rs:0 }}</b></div>
+    {% empty %}<div class="empty slim"><div class="dim">No expenses this month.</div></div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% if 'vendor_bills' in can or 'vendor_payments' in can %}
+<div class="grid g-1-1 mt">
+  <section class="card">
+    <div class="card-h">{% icon 'receipt' 24 %}<h3>{% bi "Vendor bills to pay" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'bill_list' %}?state=unpaid">All bills →</a></div>
+    {% for b in bills_due %}<a class="line-row" href="{% url 'bill_detail' b.pk %}">
+      <span class="avatar sm" style="background:{{ b.vendor.color }}">{{ b.vendor.initials }}</span>
+      <div><b>{{ b.vendor.name }}</b> · {{ b.bill_no }}<small>{% if b.vendor_bill_no %}their bill {{ b.vendor_bill_no }} · {% endif %}due {{ b.due_date|date:"j M"|default:"–" }}</small></div>
+      <span class="money">{{ b.balance|rs:0 }}</span>{% if b.is_overdue %}<span class="chip inv-overdue">{{ b.days_overdue }}d late</span>{% endif %}</a>
+    {% empty %}<div class="empty slim">{% icon 'approved' 44 %}<div>No vendor bills waiting.</div></div>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-h">{% icon 'money-bag' 24 %}<h3>{% bi "Latest vendor payments" %}</h3><span class="spacer"></span><a class="dim" href="{% url 'vendor_list' %}">Vendors →</a></div>
+    {% for p in recent_vpay %}<a class="line-row" href="{% url 'vendor_voucher' p.pk %}">
+      <span class="avatar sm" style="background:{{ p.vendor.color }}">{{ p.vendor.initials }}</span>
+      <div><b>{{ p.vendor.name }}</b><small>{{ p.payment_no }} · {{ p.bill.bill_no }} · {{ p.get_method_display }} from {{ p.account }} · {{ p.date|date:"j M" }}</small></div>
+      <span class="money out">−{{ p.amount|rs:0 }}</span></a>
+    {% empty %}<div class="empty slim"><div class="dim">No vendor payments yet.</div></div>{% endfor %}
+  </section>
+</div>
+{% endif %}
+{% if today_expenses %}
+<section class="card mt">
+  <div class="card-h">{% icon 'receipt' 24 %}<h3>{% bi "Today's expenses" %}</h3></div>
+  {% for e in today_expenses %}<div class="line-row">{% icon e.category.icon 30 %}
+    <div><b>{{ e.category.name }}</b>{% if e.paid_to %} · {{ e.paid_to }}{% endif %}<small>{{ e.description|default:"–" }} · from {{ e.account }}{% if e.member %} · by {{ e.member }}{% endif %}</small></div>
+    <span class="money out">−{{ e.amount|rs:0 }}</span></div>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

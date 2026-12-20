@@ -1,0 +1,55 @@
+{% load static erp_extras humanize %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ e.quote_no|default:e.rfq_no }} · Quotation</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
+</head>
+<body class="doc-body"{% if auto_print %} data-autoprint="1"{% endif %}>
+<div class="doc-bar no-print">
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} {% bi "Print / Save as PDF" %}</button>
+  <a class="btn" href="{% url 'rfq_detail' e.pk %}">{% ui 'arrow-left' %} {% bi "Back to enquiry" %}</a>
+</div>
+<div class="a4">
+  <header class="doc-h">
+    <img src="{% static 'erp/img/logo-full.png' %}" alt="Mehran Prints">
+    <div class="doc-title"><h1>Quotation</h1><span class="copy">{% if e.quote_no %}{{ e.quote_no }}{% else %}Draft{% endif %}</span></div>
+  </header>
+  <div class="doc-meta">
+    <div><small>Quotation no.</small><b>{{ e.quote_no|default:"DRAFT" }}</b></div>
+    <div><small>Date</small><b>{{ e.quoted_at|default:e.created_at|date:"j M Y" }}</b></div>
+    <div><small>Your enquiry</small><b>{{ e.rfq_no }}</b></div>
+    <div><small>Valid until</small><b>{{ e.valid_until|date:"j M Y"|default:"30 days" }}</b></div>
+  </div>
+  <div class="doc-parties">
+    <div><small>Prepared for</small><b>{{ e.customer.name }}</b>{% if e.contact_person %}<span>Attn: {{ e.contact_person }}</span>{% endif %}<span>{{ e.customer.address }} {{ e.customer.city }}</span></div>
+    <div><small>From</small><b>Mehran Prints</b><span>All kind of fabric printing</span>{% if e.quoted_by %}<span>Contact: {{ e.quoted_by }}{% if e.quoted_by.phone %} · {{ e.quoted_by.phone }}{% endif %}</span>{% endif %}</div>
+  </div>
+  <table class="doc-table">
+    <thead><tr><th style="width:26px">#</th><th style="width:80px">Design ref.</th><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate (Rs)</th><th style="text-align:right">Amount (Rs)</th></tr></thead>
+    <tbody>
+    {% for it in items %}
+    <tr><td>{{ forloop.counter }}</td>
+      <td>{% if it.reference %}<img class="ref" src="{{ it.reference.url }}" alt="">{% else %}<div class="noref">no image</div>{% endif %}</td>
+      <td><b>{{ it.design_name }}</b><br>{{ it.product_type }} · {{ it.technique }}<br>{{ it.print_position }} · {{ it.print_colors }} colour{{ it.print_colors|pluralize }}{% if it.print_size %} · {{ it.print_size }}{% endif %}
+        {% if it.body_colors %}<br>Body: {% for n, h in it.body_colors %}<span class="dot" style="background:{{ h }}"></span>{{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+        {% if it.notes %}<br><i>{{ it.notes }}</i>{% endif %}</td>
+      <td style="text-align:right">{{ it.quantity|intcomma }}</td>
+      <td style="text-align:right">{{ it.unit_price|default_if_none:0|floatformat:2|intcomma }}</td>
+      <td style="text-align:right"><b>{{ it.amount|floatformat:2|intcomma }}</b></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="doc-totals">
+    <div><span>Subtotal</span><b>Rs {{ e.items_total|floatformat:2|intcomma }}</b></div>
+    {% if e.screen_charges %}<div><span>Screen / setup (one-time)</span><b>Rs {{ e.screen_charges|floatformat:2|intcomma }}</b></div>{% endif %}
+    {% if e.sample_charges %}<div><span>Sample charges</span><b>Rs {{ e.sample_charges|floatformat:2|intcomma }}</b></div>{% endif %}
+    <div class="grand"><span>Total</span><span>Rs {{ e.grand_total|floatformat:2|intcomma }}</span></div>
+  </div>
+  <div class="doc-terms">
+    <div><h4>Terms & conditions</h4><p>Delivery: {{ e.delivery_days }} working days after sample approval and receipt of bulk stock.
+{{ e.terms }}</p></div>
+    <div class="doc-sign" style="grid-template-columns:1fr;margin-top:40px"><div><span></span>For Mehran Prints{% if e.quoted_by %} – <b>{{ e.quoted_by }}</b>{% endif %}</div></div>
+  </div>
+</div>
+<script src="{% static 'erp/js/app.js' %}"></script>
+</body></html>

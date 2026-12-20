@@ -1,0 +1,103 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block kiosk %}
+{% url 'kiosk_pick' a.key as back %}
+{% include "erp/kiosk/_khead.html" with step=2 back=back %}
+{% if errors %}<div class="msg error k-errors">{% ui 'alert-triangle' %}<div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+<form method="post" class="kform">{% csrf_token %}
+  <div class="card">
+    {% include "erp/kiosk/_jobsummary.html" %}
+    <div class="helpbox">{% icon a.icon 40 %}<div><b>{{ a.hint }}</b><br>Fill the boxes on the right, then press the big green button.<div class="urdu" style="font-size:13px">دائیں طرف معلومات بھریں اور سبز بٹن دبائیں</div></div></div>
+    <div class="field done-by" style="margin-top:22px"><div class="flabel">{% if a.key == 'production' %}Operator · work done by{% elif a.key == 'qc' %}Checked by{% else %}Work done by{% endif %} <span class="urdu">کام کس نے کیا؟</span></div>
+      {% include "erp/_combo_member.html" with name="done_by" selected=me %}
+      <div class="dim" style="margin-top:8px;font-size:12.5px">Entering for someone else? Pick their name. Saved as entered by <b>{{ me.full_name }}</b>.</div></div>
+  </div>
+
+  <div class="card">
+  {% if a.key == 'design_done' %}
+    <div class="field"><label for="note">Design notes <span class="urdu">نوٹس</span></label><textarea class="kin" id="note" name="note" placeholder="Separation done, 6 colours, underbase added…"></textarea></div>
+
+  {% elif a.key == 'screens_made' %}
+    <div class="field"><label for="qty">How many screens? <span class="urdu">کتنی اسکرینیں؟</span></label>
+      <input class="kin qty" id="qty" name="qty" inputmode="numeric" value="">{% include "erp/kiosk/_numpad.html" with target="qty" %}</div>
+    <div class="field"><div class="flabel">Mesh <span class="urdu">میش</span></div><div class="choices">
+      {% for m in "43T,55T,77T,90T,120T"|split %}<label class="choice"><input type="radio" name="mesh" value="{{ m }}" {% if forloop.counter == 3 %}checked{% endif %}><span>{{ m }}</span></label>{% endfor %}</div></div>
+    <div class="field"><label for="rack">Rack location <span class="urdu">ریک نمبر</span></label><input class="kin" id="rack" name="rack" placeholder="e.g. R-04"></div>
+
+  {% elif a.key == 'fabric_in' %}
+    <div class="field"><label for="qty">Pieces / metres received <span class="urdu">کتنا کپڑا آیا؟</span></label>
+      <input class="kin qty" id="qty" name="qty" inputmode="numeric" value="">{% include "erp/kiosk/_numpad.html" with target="qty" quick="5,10,25" %}</div>
+    <div class="field"><label for="note">Notes <span class="urdu">نوٹس</span></label><textarea class="kin" id="note" name="note" placeholder="Fabric colour, GSM…"></textarea></div>
+
+  {% elif a.key == 'sample_done' %}
+    <div class="field"><div class="flabel">Sample round #{{ round_no }} · which press? <span class="urdu">کون سی پریس؟</span></div><div class="choices">
+      {% for p in presses %}<label class="choice"><input type="radio" name="press" value="{{ p.pk }}" {% if forloop.first %}checked{% endif %}><span>{% icon 'machine' 44 %}{{ p.name }}</span></label>{% endfor %}</div></div>
+    <div class="field"><label for="qty">Sample pieces <span class="urdu">سیمپل پیس</span></label>
+      <input class="kin qty" id="qty" name="qty" inputmode="numeric" value="3">{% include "erp/kiosk/_numpad.html" with target="qty" %}</div>
+
+  {% elif a.key == 'sample_dispatch' %}
+    {% if sample %}<div class="chip ghost" style="margin-bottom:14px">Round #{{ sample.round_no }} · printed {{ sample.created_at|timesince }} ago on {{ sample.press|default:"manual press" }}</div>{% endif %}
+    <div class="field"><label for="qty">Sample pieces going out <span class="urdu">کتنے سیمپل جا رہے ہیں؟</span></label>
+      <input class="kin qty" id="qty" name="qty" inputmode="numeric" value="{{ sample.pieces|default:3 }}">{% include "erp/kiosk/_numpad.html" with target="qty" %}</div>
+    <div class="grid g-1-1" style="gap:12px"><div class="field"><label for="dr">Sent with <span class="urdu">کس کے ہاتھ</span></label><input class="kin" id="dr" name="driver" placeholder="Rider / courier name"></div>
+      <div class="field"><label for="vh">Vehicle / TCS no.</label><input class="kin" id="vh" name="vehicle" placeholder="KHI-1234"></div></div>
+    <div class="field"><label for="note">Notes <span class="urdu">نوٹس</span></label><textarea class="kin" id="note" name="note" placeholder="Hand to merchandiser Sana…"></textarea></div>
+    <div class="helpbox">{% icon 'challan' 40 %}<div><b>A sample challan is made automatically</b> and opens ready to print (2 copies).<div class="urdu" style="font-size:13px">چالان خود بخود بن کر پرنٹ کے لیے کھلے گا</div></div></div>
+
+  {% elif a.key == 'sample_result' %}
+    {% if sample %}<div class="chip customer" style="margin-bottom:14px">Round #{{ sample.round_no }} sent {{ sample.created_at|timesince }} ago</div>{% endif %}
+    <div class="field"><div class="flabel">Customer's decision <span class="urdu">ایکسپورٹر کا فیصلہ</span></div><div class="choices wide">
+      <label class="choice ok"><input type="radio" name="decision" value="approved" checked><span>{% icon 'approved' 52 %}Approved<small class="urdu" style="font-size:15px">منظور</small></span></label>
+      <label class="choice bad"><input type="radio" name="decision" value="resample"><span>{% icon 'resample' 52 %}Resample with comments<small class="urdu" style="font-size:15px">دوبارہ سیمپل</small></span></label></div></div>
+    <div class="field"><label for="note">Customer comments <span class="urdu">کمنٹس</span></label><textarea class="kin" id="note" name="note" placeholder="Red too dark, move print 2cm up…"></textarea></div>
+
+  {% elif a.key == 'stock_in' %}
+    <div class="chip ghost" style="margin-bottom:14px">Lot #{{ lot_no }} · still expected: {{ pending|intcomma }} pcs</div>
+    <div class="field"><label for="qty">Pieces received in this lot <span class="urdu">اس لاٹ میں کتنے پیس؟</span></label>
+      <input class="kin qty" id="qty" name="qty" inputmode="numeric" value="">{% include "erp/kiosk/_numpad.html" with target="qty" quick="100,500,1000" %}</div>
+    <button type="button" class="btn" onclick="document.getElementById('qty').value='{{ pending }}'">All remaining ({{ pending|intcomma }})</button>
+
+  {% elif a.key == 'production' %}
+    <div class="field"><div class="flabel">Machine <span class="urdu">مشین</span></div><div class="choices">
+      {% for m in machines %}<label class="choice"><input type="radio" name="machine" value="{{ m.pk }}" data-start-date="{{ m.default_start|date:'Y-m-d' }}" data-start-time="{{ m.default_start|date:'H:i' }}" data-last-end="{% if m.last_end %}{{ m.last_end|date:'H:i' }}{% endif %}" {% if post.machine %}{% if post.machine == m.pk|stringformat:'s' %}checked{% endif %}{% elif m.pk == machine_default %}checked{% endif %}><span>{% if m.kind == 'screen' %}{% icon 'machine' 40 %}{% else %}{% icon 'heat' 40 %}{% endif %}{{ m.name }}<small>{{ m.spec|default:m.model_name }}</small></span></label>{% endfor %}</div></div>
+    <div class="run-window" id="runWin">
+      <div class="rw-row">
+        <div class="rw-label">{% icon 'rocket' 30 %}<div><b>Started</b><span class="urdu">کام کب شروع ہوا؟</span></div></div>
+        <input type="hidden" name="start_date" data-datepicker data-max="today" data-required="1" value="{% firstof post.start_date start_default|date:'Y-m-d' %}">
+        <input type="hidden" name="start_time" data-timepicker data-role="start" value="{% firstof post.start_time start_default|date:'H:i' %}">
+      </div>
+      <div class="rw-row">
+        <div class="rw-label">{% icon 'done' 30 %}<div><b>Finished</b><span class="urdu">کام کب ختم ہوا؟</span></div></div>
+        <input type="hidden" name="end_date" data-datepicker data-max="today" data-required="1" value="{% firstof post.end_date end_default|date:'Y-m-d' %}">
+        <input type="hidden" name="end_time" data-timepicker data-role="end" value="{% firstof post.end_time end_default|date:'H:i' %}">
+      </div>
+      <div class="rw-sum" id="rwSum"></div>
+    </div>
+    <div class="field"><label for="qty">Good pieces printed <span class="urdu">ٹھیک پرنٹ شدہ پیس</span></label>
+      <input class="kin qty" id="qty" name="qty" inputmode="numeric" value="{{ post.qty }}">{% include "erp/kiosk/_numpad.html" with target="qty" quick="100,500,1000" %}
+      <div class="dim" style="margin-top:8px">Stock on floor for this job: <b>{{ balance|intcomma }}</b> pcs</div></div>
+    <div class="field"><label for="rej">Rejected pieces <span class="urdu">ریجیکٹ</span></label><input class="kin" id="rej" name="rejected" inputmode="numeric" value="{% firstof post.rejected '0' %}"></div>
+    <label class="toggle-big"><input type="checkbox" name="complete" value="1"> Job finished on machine → send to QC <span class="urdu" style="margin-left:auto;font-size:14px">کام مکمل</span></label>
+
+  {% elif a.key == 'qc' %}
+    <div class="qc-rows">
+      {% for k, label, ur, ic, hint in qc_items %}
+      <div class="qc-row"><div class="what">{% icon ic 52 %}<div><b>{{ label }} <span class="urdu" style="font-size:14px;color:var(--muted)">{{ ur }}</span></b><small>{{ hint }}</small></div></div>
+        <label class="choice ok"><input type="radio" name="{{ k }}" value="1" checked><span>✓ Pass</span></label>
+        <label class="choice bad"><input type="radio" name="{{ k }}" value="0"><span>✗ Fail</span></label></div>
+      {% endfor %}
+    </div>
+    <div class="field" style="margin-top:18px"><label for="note">Remarks <span class="urdu">ریمارکس</span></label><textarea class="kin" id="note" name="note" placeholder="Washed 5 cycles at 40°C…"></textarea></div>
+
+  {% elif a.key == 'deliver' %}
+    <div class="chip ghost" style="margin-bottom:14px">Printed & not yet delivered: {{ deliverable|intcomma }} pcs</div>
+    <div class="field"><label for="qty">Pieces going out <span class="urdu">کتنے پیس جا رہے ہیں؟</span></label>
+      <input class="kin qty" id="qty" name="qty" inputmode="numeric" value="{{ deliverable }}">{% include "erp/kiosk/_numpad.html" with target="qty" quick="100,500,1000" %}</div>
+    <div class="grid g-1-1" style="gap:12px"><div class="field"><label for="dr">Driver <span class="urdu">ڈرائیور</span></label><input class="kin" id="dr" name="driver"></div>
+      <div class="field"><label for="vh">Vehicle <span class="urdu">گاڑی</span></label><input class="kin" id="vh" name="vehicle" placeholder="KHI-1234"></div></div>
+    <div class="helpbox" style="margin-bottom:14px">{% icon 'challan' 40 %}<div><b>Delivery challan number is generated automatically</b> and opens ready to print.</div></div>
+    <label class="toggle-big"><input type="checkbox" name="final" value="1" checked> Final delivery – close job <span class="urdu" style="margin-left:auto;font-size:14px">آخری ڈلیوری</span></label>
+  {% endif %}
+    <div class="submit-bar" style="margin-top:22px"><button class="k-submit" type="submit">{% icon 'approved' 34 %} Save <span class="urdu">محفوظ کریں</span></button></div>
+  </div>
+</form>
+{% endblock %}

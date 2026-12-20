@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load static erp_extras %}
+{% block title %}Staff Kiosk · Mehran Prints{% endblock %}
+{% block kiosk %}
+<header class="k-top">
+  <img class="logo" src="{% static 'erp/img/logo-mark.png' %}" alt="Mehran Prints">
+  <div class="hello"><h1>{{ greeting }}, {{ me.full_name.split.0 }}! 👋</h1><p>What did you just finish? Tap a picture. <span class="urdu" style="font-size:15px">· ابھی کیا کام مکمل کیا؟ تصویر پر ٹیپ کریں</span></p></div>
+  <div class="spacer"></div>
+  <div class="k-time"><b data-clock>{{ now|time:"H:i" }}</b><small data-date>{{ now|date:"l, j F" }}</small></div>
+  {% include "erp/kiosk/_userchip.html" %}
+</header>
+{% if office %}
+<div class="k-section">{% icon 'admin' 26 %} Office {% if me.is_admin %}& admin{% endif %} <span class="urdu">دفتر</span></div>
+<section class="tiles office">
+  {% for t in office %}
+  <a class="tile tile-sm tone-{{ t.tone }}" href="{{ t.url }}">
+    {% if t.count %}<span class="cnt">{{ t.count }} {{ t.count_label|default:"new" }}</span>{% endif %}
+    {% icon t.icon 60 %}<span class="lbl">{{ t.label }}</span><span class="urdu">{{ t.urdu }}</span><span class="hint">{{ t.hint }}</span>
+  </a>
+  {% endfor %}
+</section>
+<div class="k-section">{% icon 'production' 26 %} Floor work <span class="urdu">فلور کا کام</span></div>
+{% endif %}
+<section class="tiles">
+  {% for t in tiles %}
+  <a class="tile tone-{{ t.tone }}" href="{% url 'kiosk_pick' t.key %}">
+    {% if t.count is not None %}<span class="cnt {% if not t.count %}zero{% endif %}">{{ t.count }} job{{ t.count|pluralize }}</span>{% endif %}
+    {% icon t.icon 84 %}
+    <span class="lbl">{{ t.label }}</span>
+    <span class="urdu">{{ t.urdu }}</span>
+    <span class="hint">{{ t.hint }}</span>
+  </a>
+  {% endfor %}
+</section>
+<footer class="k-foot">{% icon 'sparkles' 22 %} Tip: scan the QR on a job card to jump straight to that job. Kiosk sleeps after {{ kiosk_idle }} s without a touch.</footer>
+{% endblock %}

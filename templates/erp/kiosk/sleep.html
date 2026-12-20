@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load static erp_extras %}
+{% block title %}Sleeping · Mehran Prints{% endblock %}
+{% block kiosk %}
+<a class="sleep" href="{% url 'kiosk_login' %}">
+  <div class="floaters">{% icon 'tshirt' 64 %}{% icon 'hoodie' 64 %}{% icon 'design' 64 %}{% icon 'towel' 64 %}{% icon 'jacket' 64 %}{% icon 'fabric' 64 %}</div>
+  <img class="logo-big" src="{% static 'erp/img/logo-mark.png' %}" alt="Mehran Prints">
+  <div class="sleep-time" data-clock>{{ now|time:"H:i" }}</div>
+  <div class="muted" data-date>{{ now|date:"l, j F" }}</div>
+  <div class="sleep-hint">{% icon 'sleep' 34 %} Kiosk is sleeping · tap anywhere to sign in</div>
+  <div class="urdu" style="font-size:22px;color:var(--muted)">سائن ان کرنے کے لیے اسکرین کو چھوئیں</div>
+</a>
+{% endblock %}

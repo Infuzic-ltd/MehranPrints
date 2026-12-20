@@ -1,0 +1,26 @@
+{% load erp_extras %}{% comment %}Receive-payment fields. Context: customer, invoice, open_invoices, accounts, methods, team, today, me, post{% endcomment %}
+<input type="hidden" name="customer" value="{{ customer.pk }}">
+{% if invoice %}<input type="hidden" name="invoice" value="{{ invoice.pk }}">
+{% else %}
+<div class="field"><div class="flabel">Against which invoice? <span class="urdu">کس بل کی ادائیگی؟</span></div>
+  <div class="choices pay-inv">
+    {% for i in open_invoices %}<label class="choice"><input type="radio" name="invoice" value="{{ i.pk }}" data-balance="{{ i.balance }}" {% if forloop.first and not post.invoice or post.invoice == i.pk|stringformat:'d' %}checked{% endif %}>
+      <span><b>{{ i.invoice_no }}</b><small>{{ i.date|date:"j M" }} · total {{ i.total|rs:0 }}</small><em>due {{ i.balance|rs }}</em>{% if i.is_overdue %}<i class="chip inv-overdue">overdue</i>{% endif %}</span></label>{% endfor %}
+    <label class="choice"><input type="radio" name="invoice" value="" data-balance="" {% if not open_invoices or post and not post.invoice %}checked{% endif %}><span><b>Advance / on account</b><small>not against an invoice</small></span></label>
+  </div></div>
+{% endif %}
+<div class="field"><label for="amount">Amount received (Rs) <span class="urdu">وصول رقم</span></label>
+  <input class="kin qty money-in" id="amount" name="amount" inputmode="decimal" value="{{ post.amount|default:'' }}" placeholder="0" required autocomplete="off">
+  <div class="fill-btns">{% if invoice %}<button type="button" class="btn" data-fill="{{ invoice.balance }}">Full balance · {{ invoice.balance|rs }}</button>{% else %}<button type="button" class="btn" data-fill="balance" hidden>Full balance</button>{% endif %}</div>
+  <div class="dim words" id="amountWords"></div></div>
+<div class="grid g-1-1" style="gap:12px">
+  <div class="field"><div class="flabel">{% bi "Date received" %}</div><input type="hidden" name="date" data-datepicker data-max="today" data-required="1" value="{% if post.date %}{{ post.date }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}"></div>
+  <div class="field"><label for="ref">{% bi "Cheque no. / transaction id" %}</label><input class="kin" id="ref" name="reference" value="{{ post.reference|default:'' }}" placeholder="optional"></div>
+</div>
+<div class="field"><div class="flabel">How was it paid? <span class="urdu">ادائیگی کا طریقہ</span></div><div class="choices pay-method">
+  {% for k, label in methods %}<label class="choice"><input type="radio" name="method" value="{{ k }}" {% if post.method == k or not post.method and k == 'bank' %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></div>
+<div class="field"><div class="flabel">Money went into <span class="urdu">رقم کہاں گئی؟</span></div><div class="choices pay-acc">
+  {% for a in accounts %}<label class="choice"><input type="radio" name="account" value="{{ a.pk }}" data-kind="{{ a.kind }}" {% if post.account == a.pk|stringformat:'d' %}checked{% endif %}><span>{% icon a.icon 34 %}<b>{{ a.name }}</b>{% if a.kind != 'cash' %}<small>{{ a.bank_name }}</small>{% endif %}</span></label>{% endfor %}</div></div>
+<div class="field"><label for="pn">{% bi "Note" %}</label><input class="kin" id="pn" name="notes" value="{{ post.notes|default:'' }}" placeholder="optional"></div>
+<div class="field"><div class="flabel">Received by <span class="urdu">کس نے وصول کیا؟</span></div>{% include "erp/_combo_member.html" with name="done_by" selected=me %}</div>
+<button class="k-submit" type="submit">{% icon 'dollar-banknote' 30 %} {% bi "Save payment & print receipt" %}</button>
