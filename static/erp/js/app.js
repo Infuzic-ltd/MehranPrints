@@ -501,6 +501,9 @@
 
   // ------------------------------------------------------------ artwork: camera or gallery
   let dlg = null, stream = null, target = null;
+  const UA = navigator.userAgent || "";
+  const PHONE_OS = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
+    !!(navigator.userAgentData && navigator.userAgentData.mobile);
   function stopStream() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
   function mediaDialog() {
     if (dlg) return dlg;
@@ -531,19 +534,36 @@
     $$(".md-x", dlg).forEach((b) => b.addEventListener("click", closeDlg));
     dlg.addEventListener("close", stopStream);
     $(".md-gal", dlg).addEventListener("click", () => { closeDlg(); $(".mp-file", target).click(); });
+    // Label the Camera choice for what it will actually do on this device
+    $(".md-cam small", dlg).textContent = PHONE_OS ? "Opens the phone camera · کیمرہ" : "Use this computer's webcam · کیمرہ";
 
     async function start(deviceId) {
       stopStream();
-      shot.hidden = true; video.hidden = false; $(".md-shutter", dlg).hidden = false; $(".md-retake", dlg).hidden = $(".md-use", dlg).hidden = true;
-      stream = await navigator.mediaDevices.getUserMedia({ video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "environment" }, audio: false });
+      $(".md-stage", dlg).hidden = false; shot.hidden = true; video.hidden = false; $(".md-shutter", dlg).hidden = false; $(".md-retake", dlg).hidden = $(".md-use", dlg).hidden = true;
+      const want = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: deviceId ? { ...want, deviceId: { exact: deviceId } } : { ...want, facingMode: { ideal: "environment" } }, audio: false });
       video.srcObject = stream;
+      await new Promise((ok) => (video.readyState >= 1 ? ok() : video.addEventListener("loadedmetadata", ok, { once: true })));
     }
-    $(".md-cam", dlg).addEventListener("click", async () => {
-      if (!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
-        // Plain http on the LAN: browsers block live preview → fall back to the phone/tablet camera app
-        closeDlg(); $(".mp-native-cam", target).click(); return;
-      }
-      show("md-live"); msg.textContent = "Starting camera…";
+    // Why the webcam didn't open, in plain words, with a way forward
+    function camError(err) {
+      const name = (err && err.name) || "";
+      const tips = {
+        NotAllowedError: ["Camera is blocked for this site.", "Click the camera / lock icon at the left of the address bar, set Camera to <b>Allow</b>, then press Try again."],
+        SecurityError: ["Camera is blocked for this site.", "Click the camera / lock icon at the left of the address bar, set Camera to <b>Allow</b>, then press Try again."],
+        NotFoundError: ["No camera found on this computer.", "Plug in a webcam and press Try again, or pick a saved photo."],
+        OverconstrainedError: ["This camera can't be used.", "Pick another camera, or press Try again."],
+        NotReadableError: ["The camera is busy in another app.", "Close Zoom / Teams / the Camera app (or another browser tab using it), then press Try again."],
+        AbortError: ["The camera is busy in another app.", "Close other apps using the camera, then press Try again."],
+      }[name] || ["Couldn't start the camera.", "Press Try again, or pick a saved photo."];
+      msg.innerHTML = `<b>${tips[0]}</b><br>${tips[1]}<span class="md-errbtns"><button type="button" class="btn primary md-retry">↻ Try again</button><button type="button" class="btn md-gal2">Pick a saved photo</button></span>`;
+      $(".md-shutter", dlg).hidden = true; $(".md-stage", dlg).hidden = true; if (!devs.options.length) devs.hidden = true;
+      $(".md-retry", dlg).addEventListener("click", openWebcam);
+      $(".md-gal2", dlg).addEventListener("click", () => { closeDlg(); $(".mp-file", target).click(); });
+    }
+    async function openWebcam() {
+      show("md-live"); msg.textContent = "Starting camera… allow it if the browser asks · کیمرہ کی اجازت دیں";
       try {
         await start();
         const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
@@ -551,13 +571,19 @@
         devs.innerHTML = cams.map((c, i) => `<option value="${c.deviceId}" ${c.deviceId === current ? "selected" : ""}>📷 ${esc(c.label || "Camera " + (i + 1))}</option>`).join("");
         devs.hidden = cams.length < 2;
         msg.textContent = cams.length > 1 ? `${cams.length} cameras found – pick one above` : "Point at the artwork and press the round button";
-      } catch (err) {
-        msg.innerHTML = `No camera available (${esc(err.name)}). <button type="button" class="btn md-gal2">Use gallery instead</button>`;
-        $(".md-gal2", dlg).addEventListener("click", () => { closeDlg(); $(".mp-file", target).click(); });
+      } catch (err) { camError(err); }
+    }
+    $(".md-cam", dlg).addEventListener("click", () => {
+      // Phones & tablets (browser or installed app): open the phone's own camera app – no permission prompts,
+      // full-quality photo. Computers: live webcam preview (the camera-app shortcut only opens a file picker there).
+      if (PHONE_OS || !(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+        const cam = $(".mp-native-cam", target); cam.value = ""; closeDlg(); cam.click(); return;
       }
+      openWebcam();
     });
-    devs.addEventListener("change", () => start(devs.value).catch(() => (msg.textContent = "Could not open that camera")));
+    devs.addEventListener("change", () => start(devs.value).then(() => (msg.textContent = "Point at the artwork and press the round button")).catch(camError));
     $(".md-shutter", dlg).addEventListener("click", () => {
+      if (!video.videoWidth) { msg.textContent = "Camera is still starting – try again in a second"; return; }
       const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight;
       c.getContext("2d").drawImage(video, 0, 0);
       c.toBlob((b) => { blob = b; shot.src = URL.createObjectURL(b); shot.hidden = false; video.hidden = true;
@@ -616,7 +642,7 @@
     if (mp.dataset.ready) return; mp.dataset.ready = 1;
     $(".mp-open", mp).addEventListener("click", () => { target = mp; const d = mediaDialog(); d._show("md-choose"); d.showModal(); });
     $(".mp-file", mp).addEventListener("change", (e) => e.target.files[0] ? setFile(mp, e.target.files[0]) : preview(mp, null));
-    $(".mp-native-cam", mp).addEventListener("change", (e) => e.target.files[0] && setFile(mp, e.target.files[0]));
+    $(".mp-native-cam", mp).addEventListener("change", (e) => { if (e.target.files[0]) setFile(mp, e.target.files[0]); });
     $(".mp-clear", mp).addEventListener("click", () => { $(".mp-file", mp).value = ""; preview(mp, null); });
   }
 

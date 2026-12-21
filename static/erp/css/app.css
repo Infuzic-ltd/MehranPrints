@@ -1232,3 +1232,7 @@ tr.off td { opacity: .5; }
 .ms-chips { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
 .ms-chips .choice span.plain { min-height: 52px; }
 .ms-split { min-width: 160px; }
+.md-msg { text-align: center; line-height: 1.6; padding: 0 12px; }
+.md-errbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.md-stage[hidden], .md-devices[hidden] { display: none !important; }
+.md-top .md-x { margin-left: auto; }
