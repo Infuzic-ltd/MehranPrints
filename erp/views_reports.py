@@ -2,16 +2,16 @@
 range (calendar pickers + quick chips), prints cleanly and downloads as CSV."""
 import csv
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
 from .access import require
 from .helpers import to_date
-from .models import Delivery, Order, ProductionRun, SampleRound, StockLot, duration_label
+from .models import Delivery, Machine, MachineLog, Order, ProductionRun, SampleRound, StockLot, duration_label
 from .models_finance import ZERO
 from .models_store import QZERO, Material, MaterialIssue, ReceiptLine, attach_stock, qfmt
 from .views_store import KIND_ORDER, can_money
@@ -86,6 +86,7 @@ REPORTS = [
     ("report_stock", "Stock", "اسٹاک", "stock", "Customer goods received, printed, delivered and on the floor"),
     ("report_samples", "Samples", "سیمپل", "tshirt", "Rounds sent, approvals, resamples and turnaround"),
     ("report_materials", "Raw material", "کچا مال", "test-tube", "Opening, received, issued and closing stock"),
+    ("report_machines", "Machines", "مشینیں", "machine", "Running, setup, idle and repair time · breakdowns · full status history"),
 ]
 
 
@@ -291,3 +292,88 @@ def materials_report(request):
         tot={"rec_value": sum((r["rec_value"] for r in rows), ZERO), "iss_value": sum((r["iss_value"] for r in rows), ZERO),
              "value": sum((r["value"] or ZERO for r in rows), ZERO), "low": len([r for r in rows if r["low"]]),
              "issues": len(issues), "receipts": len({l.receipt_id for l in rec_in})}))
+
+
+# ==========================================================================
+STATUS_ORDER = [("running", "Running", "var(--green)"), ("setup", "Setup", "var(--amber)"), ("idle", "Idle", "var(--slate)"),
+                ("maintenance", "Repair", "var(--red)")]
+
+
+def _hours(secs):
+    return duration_label(timedelta(seconds=secs)) if secs >= 60 else "–"
+
+
+@require("reports")
+def machines_report(request):
+    start, end, q = _period(request)
+    tz, now = timezone.get_current_timezone(), timezone.now()
+    a = datetime.combine(start, time.min, tz)
+    b = min(datetime.combine(end + timedelta(days=1), time.min, tz), now)
+    machines = list(Machine.objects.all())
+    sel = next((m for m in machines if str(m.pk) == request.GET.get("machine", "")), None)
+    logs = (MachineLog.objects.filter(started_at__lt=b).filter(Q(ended_at__isnull=True) | Q(ended_at__gt=a))
+            .select_related("machine", "order", "order__customer", "member", "repaired_by", "ended_by")
+            .order_by("-started_at"))
+    runs = ProductionRun.objects.filter(ended_at__date__gte=start, ended_at__date__lte=end)
+    if sel:
+        logs, runs = logs.filter(machine=sel), runs.filter(machine=sel)
+    logs = list(logs)
+
+    if request.GET.get("format") == "csv":
+        fmt = lambda d: timezone.localtime(d).strftime("%Y-%m-%d %H:%M") if d else ""
+        return _csv("machine-log" + (f"-{sel.name}" if sel else ""), start, end,
+                    ["Machine", "Status", "From", "To", "Hours", "Job", "Customer", "Setup estimate (min)", "Issue / reason",
+                     "Repaired by", "What was fixed", "Note", "Changed by"],
+                    [[g.machine.name, g.get_status_display(), fmt(g.started_at), fmt(g.ended_at) or "still on",
+                      round(g.duration.total_seconds() / 3600, 2), g.order.job_no if g.order else "",
+                      g.order.customer.name if g.order else "", g.est_minutes or "", g.issue, g.repairer, g.fix_note,
+                      g.note, g.member or ""] for g in logs])
+
+    rows = {m.pk: {"m": m, "secs": defaultdict(float), "breakdowns": 0, "repair_done": [], "setups": [], "pcs": 0,
+                   "run_secs": 0} for m in machines if not sel or m == sel}
+    for g in logs:
+        r = rows.get(g.machine_id)
+        if not r:
+            continue
+        s = max(g.started_at, a)
+        e = min(g.ended_at or now, b)
+        r["secs"][g.status] += max(0, (e - s).total_seconds())
+        if g.status == "maintenance" and g.started_at >= a:
+            r["breakdowns"] += 1
+            if g.ended_at:
+                r["repair_done"].append(g.duration.total_seconds())
+        if g.status == "setup" and g.ended_at and g.started_at >= a:
+            r["setups"].append(g)
+    for run in runs:
+        r = rows.get(run.machine_id)
+        if r:
+            r["pcs"] += run.qty_printed
+            r["run_secs"] += run.duration.total_seconds() if run.duration else 0
+
+    def finish(r):
+        tracked = sum(r["secs"].values())
+        r["tracked"] = tracked
+        r["tracked_h"] = _hours(tracked)
+        r["parts"] = [{"key": k, "label": lab, "color": c, "secs": r["secs"][k], "h": _hours(r["secs"][k]),
+                       "pct": round(r["secs"][k] * 100 / tracked, 1) if tracked else 0} for k, lab, c in STATUS_ORDER]
+        r["util"] = round(r["secs"]["running"] * 100 / tracked) if tracked else None
+        r["avail"] = round((tracked - r["secs"]["maintenance"]) * 100 / tracked) if tracked else None
+        r["mttr"] = _hours(sum(r["repair_done"]) / len(r["repair_done"])) if r["repair_done"] else "–"
+        est = [g for g in r["setups"] if g.est_minutes]
+        r["setup_n"] = len(r["setups"])
+        r["setup_avg"] = _hours(sum(g.duration.total_seconds() for g in r["setups"]) / len(r["setups"])) if r["setups"] else "–"
+        r["setup_late"] = len([g for g in est if g.setup_over and g.setup_over > 0])
+        r["per_hour"] = round(r["pcs"] * 3600 / r["run_secs"]) if r["run_secs"] else None
+        return r
+
+    table = [finish(r) for r in rows.values()]
+    tot = finish({"secs": defaultdict(float, {k: sum(r["secs"][k] for r in table) for k, *_ in STATUS_ORDER}),
+                  "breakdowns": sum(r["breakdowns"] for r in table),
+                  "repair_done": [x for r in table for x in r["repair_done"]],
+                  "setups": [g for r in table for g in r["setups"]],
+                  "pcs": sum(r["pcs"] for r in table), "run_secs": sum(r["run_secs"] for r in table)})
+    repairs = [g for g in logs if g.status == "maintenance"]
+    return render(request, "erp/reports/machines.html", _ctx(
+        request, "report_machines", "Machine report" + (f" – {sel.name}" if sel else ""), "مشین رپورٹ", range=(start, end, q),
+        machines=machines, sel=sel, table=table, tot=tot, repairs=repairs, logs=logs, statuses=STATUS_ORDER,
+        extra_qs=f"&machine={sel.pk}" if sel else ""))

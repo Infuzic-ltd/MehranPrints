@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load erp_extras %}
+{% block title %}{{ m.name }} · {{ ui.label }}{% endblock %}
+{% block kiosk %}
+<header class="k-head"><a class="k-back big" href="{% url 'kiosk_machine' %}">{% ui 'arrow-left' %} Machines</a>{% icon 'machine' 64 %}<div><h1>{{ m.name }} → {{ ui.emoji }} {{ ui.label }}</h1><div class="urdu">{{ ui.urdu }}</div></div>{% include "erp/kiosk/_userchip.html" %}</header>
+{% if errors %}<div class="msg error k-errors">{% ui 'alert-triangle' %}<div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+<form method="post" class="kform ms-form">{% csrf_token %}
+  <div class="card">
+    <div class="ms-from">Now: <span class="status {{ m.status }}">{{ m.get_status_display }}</span>{% if cur %} for {{ cur.duration_label }}{% endif %}{% if m.current_order %} · {{ m.current_order.job_no }}{% endif %}</div>
+
+    {% if cur.status == 'maintenance' and status != 'maintenance' %}
+    <div class="field"><label for="fx">Repair done – what was fixed? (optional) <span class="urdu">کیا ٹھیک کیا؟</span></label>
+      <input class="kin" id="fx" name="fix_note" value="{{ post.fix_note|default:'' }}" placeholder="e.g. Replaced squeegee rubber" autocomplete="off">
+      <div class="dim" style="margin-top:6px;font-size:13px">Problem was: {{ cur.issue|default:'–' }}{% if cur.repairer %} · repaired by {{ cur.repairer }}{% endif %}</div></div>
+    {% endif %}
+
+    {% if status == 'running' or status == 'setup' %}
+    <div class="field"><div class="flabel">1 · {{ ui.ask }} <span class="urdu">{{ ui.ask_ur }}</span></div>
+      <select class="combo" name="order" data-placeholder="Search job no., design or customer…">
+        <option value=""></option>
+        {% for o in jobs %}<option value="{{ o.pk }}" data-sub="{{ o.customer.name }} · {{ o.stage_meta.label }}" {% if o.pk == job_pre %}selected{% endif %}>{{ o.job_no }} · {{ o.design_name }}{% if o.priority == 'urgent' %} 🔥{% endif %}</option>{% endfor %}
+      </select>
+      {% if can_new %}<a class="btn ms-newjob" href="{% url 'kiosk_new_order' %}?then=machine:{{ m.pk }}:{{ status }}">＋ New job – not in the list <span class="urdu">نئی جاب بنائیں</span></a>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if status == 'setup' %}
+    <div class="field"><div class="flabel">2 · How long will the setup take? <span class="urdu">سیٹ اپ میں کتنا وقت لگے گا؟</span></div>
+      <div class="choices ms-chips">{% for n, lab in setup_minutes %}<label class="choice"><input type="radio" name="est" value="{{ n }}" {% if post.est == n|stringformat:'d' %}checked{% endif %}><span class="plain">{{ lab }}</span></label>{% endfor %}</div>
+      <input class="kin ms-other" name="est_other" inputmode="numeric" pattern="[0-9]*" value="{{ post.est_other|default:'' }}" placeholder="Other – minutes" autocomplete="off"></div>
+    {% endif %}
+
+    {% if status == 'maintenance' or status == 'idle' %}
+    <div class="field"><div class="flabel">1 · {{ ui.ask }} <span class="urdu">{{ ui.ask_ur }}</span></div>
+      <div class="choices ms-chips">{% for x in issues %}<label class="choice"><input type="radio" name="issue" value="{{ x }}" {% if post.issue == x %}checked{% endif %}><span class="plain">{{ x }}</span></label>{% endfor %}</div>
+      <input class="kin ms-other" name="issue_other" value="{{ post.issue_other|default:'' }}" placeholder="{% if status == 'maintenance' %}Other problem – describe it{% else %}Other reason{% endif %}" autocomplete="off"></div>
+    {% endif %}
+
+    {% if status == 'maintenance' %}
+    <div class="field"><div class="flabel">2 · Who is repairing it? <span class="urdu">کون مرمت کر رہا ہے؟</span></div>
+      <select class="combo" name="repaired_by" data-placeholder="Search team member, or type an outside mechanic…" data-allow-new="repair_outside" data-new-label="outside mechanic">
+        <option value=""></option>
+        {% for t in team %}<option value="{{ t.pk }}" data-color="{{ t.color }}" data-initials="{{ t.initials }}" data-sub="{{ t.role_title }}" {% if post.repaired_by == t.pk|stringformat:'d' %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+
+    <div class="field"><label for="nt">Note (optional) <span class="urdu">نوٹ</span></label><input class="kin" id="nt" name="note" value="{{ post.note|default:'' }}" autocomplete="off"></div>
+    <button class="k-submit" type="submit">{% icon 'approved' 34 %} Set {{ ui.label|lower }} <span class="urdu">محفوظ کریں</span></button>
+  </div>
+</form>
+{% endblock %}

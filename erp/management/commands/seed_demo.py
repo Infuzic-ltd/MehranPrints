@@ -18,6 +18,7 @@ from erp.models_store import (Material, MaterialIssue, MaterialReceipt, ReceiptL
 from erp.models_finance import (BusinessProfile, Expense, ExpenseCategory, Invoice, InvoiceLine, MoneyAccount, Payment,
                                 Transfer)
 from erp.models import (BODY_COLORS, STAGE_KEYS, STAGE_META, Customer, Delivery, Enquiry, EnquiryItem, Event, Machine,
+                        MachineLog,
                         Order, ProductionRun, TeamMember,
                         ProductType, QualityCheck, SampleRound, ScreenSet, StockLot, Technique)
 
@@ -187,6 +188,7 @@ class Command(BaseCommand):
                           InvoiceLine, Invoice, Expense, Transfer):
                 model.objects.all().delete()
             Order.objects.all().delete()
+            MachineLog.objects.all().delete()
         tech = {n: Technique.objects.update_or_create(name=n, defaults={"icon": i, "color": c})[0] for n, i, c in TECHNIQUES}
         prod = {n: ProductType.objects.update_or_create(name=n, defaults={"icon": i})[0] for n, i in PRODUCTS}
         for s, (n, model, spec, kind, tgt) in enumerate(MACHINES):
@@ -307,6 +309,61 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Seeded {Material.objects.count()} materials, {MaterialReceipt.objects.count()} "
                                              f"deliveries, {MaterialIssue.objects.count()} issues, "
                                              f"{VendorBill.objects.count()} vendor bills, {VendorPayment.objects.count()} vendor payments."))
+        self._machine_logs(team, rnd)
+        self.stdout.write(self.style.SUCCESS(f"Seeded {MachineLog.objects.count()} machine status logs."))
+
+    # ------------------------------------------------------------------ machine status history (30 days)
+    def _machine_logs(self, team, rnd):
+        if MachineLog.objects.exclude(ended_at__isnull=True).exists():
+            return
+        MachineLog.objects.all().delete()
+        now = timezone.now()
+        jobs = list(Order.objects.exclude(stage__in=["design", "screens", "wait_fabric"]))
+        staff = [m for m in team if not m.is_admin] or team
+        fixers = [m for m in team if "Supervisor" in m.role_title or "Manager" in m.role_title] or staff
+        for m in Machine.objects.all():
+            t = timezone.localtime(now - timedelta(days=30)).replace(hour=8, minute=0, second=0, microsecond=0)
+            stop = m.status_since
+            weights = ([("running", 50), ("setup", 16), ("idle", 26), ("maintenance", 4)] if m.kind != "manual_press"
+                       else [("running", 30), ("setup", 8), ("idle", 60), ("maintenance", 2)])
+            while t < stop:
+                local = timezone.localtime(t)
+                if local.hour >= 22 or local.hour < 8:  # night: one idle stretch until 8 AM
+                    nxt = (local + timedelta(days=1 if local.hour >= 22 else 0)).replace(hour=8, minute=0)
+                    st, kw = "idle", {"issue": "Break / shift change"}
+                else:
+                    st = rnd.choices([w[0] for w in weights], [w[1] for w in weights])[0]
+                    kw = {}
+                    if st == "running":
+                        nxt = t + timedelta(minutes=rnd.randint(120, 420))
+                        kw["order"] = rnd.choice(jobs) if jobs else None
+                    elif st == "setup":
+                        est = rnd.choice(MachineLog.SETUP_MINUTES[:5])
+                        nxt = t + timedelta(minutes=max(10, int(est * rnd.uniform(.7, 1.5))))
+                        kw.update(order=rnd.choice(jobs) if jobs else None, est_minutes=est)
+                    elif st == "maintenance":
+                        nxt = t + timedelta(minutes=rnd.randint(45, 360))
+                        outside = rnd.random() < .3
+                        kw.update(issue=rnd.choice(MachineLog.REPAIR_ISSUES),
+                                  repaired_by=None if outside else rnd.choice(fixers),
+                                  repaired_by_name="Ustad Rafiq (outside mechanic)" if outside else "",
+                                  fix_note=rnd.choice(["Replaced part", "Adjusted and tested", "Cleaned and re-greased",
+                                                       "Rewired switch", "Tightened and aligned"]))
+                    else:
+                        nxt = t + timedelta(minutes=rnd.randint(30, 200))
+                        kw["issue"] = rnd.choice(MachineLog.IDLE_REASONS)
+                nxt = min(nxt, stop)
+                if nxt > t:
+                    MachineLog.objects.create(machine=m, status=st, started_at=t, ended_at=nxt, member=rnd.choice(staff), **kw)
+                t = nxt
+            cur = {"order": m.current_order} if m.status in ("running", "setup") else {}
+            if m.status == "setup":
+                cur["est_minutes"] = 60
+            if m.status == "maintenance":
+                cur.update(issue="Motor / gearbox", repaired_by=fixers[0], note="Gearbox noise, waiting for spare")
+            if m.status == "idle":
+                cur["issue"] = "No job loaded"
+            MachineLog.objects.create(machine=m, status=m.status, started_at=stop, member=rnd.choice(staff), **cur)
 
     # ------------------------------------------------------------------ store, vendor bills, job costing demo
     def _store(self, team, rnd):

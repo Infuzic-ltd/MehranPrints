@@ -399,6 +399,84 @@ def duration_label(td):
     return f"{h} h {m} min" if h and m else f"{h} h" if h else f"{m} min"
 
 
+class MachineLog(models.Model):
+    """One stretch of time a machine spent in one status – running a job, setting up, idle or under repair.
+    Kept apart from ProductionRun (pieces); together they show how well each machine is used."""
+    IDLE_REASONS = ["No job loaded", "Waiting for stock", "Waiting for screens", "No operator", "No power / load-shedding",
+                    "Break / shift change"]
+    REPAIR_ISSUES = ["Squeegee / flood bar", "Pallet / platen", "Motor / gearbox", "Electrical fault", "Air pressure",
+                     "Flash / heater", "Belt / chain", "Screen clamp", "Indexing / registration"]
+    SETUP_MINUTES = [15, 30, 45, 60, 90, 120]
+
+    machine = models.ForeignKey(Machine, on_delete=models.CASCADE, related_name="logs")
+    status = models.CharField(max_length=20, choices=Machine.STATUS_CHOICES)
+    started_at = models.DateTimeField(default=timezone.now, db_index=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    order = models.ForeignKey("Order", null=True, blank=True, on_delete=models.SET_NULL, related_name="machine_logs")
+    est_minutes = models.PositiveIntegerField("Estimated setup (min)", null=True, blank=True)
+    issue = models.CharField(max_length=200, blank=True, help_text="Repair: what is wrong · Idle: why")
+    repaired_by = models.ForeignKey(TeamMember, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    repaired_by_name = models.CharField("Outside mechanic", max_length=80, blank=True)
+    fix_note = models.CharField("What was fixed", max_length=200, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    member = models.ForeignKey(TeamMember, null=True, blank=True, on_delete=models.SET_NULL, related_name="machine_logs",
+                               help_text="Who changed the status")
+    ended_by = models.ForeignKey(TeamMember, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"{self.machine} · {self.get_status_display()} · {self.started_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def duration(self):
+        return (self.ended_at or timezone.now()) - self.started_at
+
+    @property
+    def duration_label(self):
+        return duration_label(self.duration) or "0 min"
+
+    @property
+    def repairer(self):
+        return str(self.repaired_by) if self.repaired_by else self.repaired_by_name
+
+    @property
+    def setup_late(self):
+        return self.status == "setup" and bool(self.est_minutes) and self.duration.total_seconds() > self.est_minutes * 60
+
+    @property
+    def setup_over(self):
+        """Minutes over (+) or under (−) the setup estimate, once the setup has ended."""
+        if self.status != "setup" or not self.est_minutes or not self.ended_at:
+            return None
+        return round(self.duration.total_seconds() / 60) - self.est_minutes
+
+
+def set_machine_status(machine, status, order=None, by=None, when=None, fix_note="", **fields):
+    """Close the machine's open log and start a new one. Nothing new is logged if the machine is already in
+    this status on the same job (e.g. a second production entry while it keeps running)."""
+    when = when or timezone.now()
+    order = order if status in ("running", "setup") else None
+    cur = machine.logs.filter(ended_at__isnull=True).order_by("-started_at").first()
+    if cur and cur.status == status and cur.order_id == (order.pk if order else None) and not any(fields.values()):
+        return cur
+    if cur:
+        cur.ended_at, cur.ended_by = max(when, cur.started_at), by
+        if fix_note:
+            cur.fix_note = fix_note[:200]
+        cur.save(update_fields=["ended_at", "ended_by", "fix_note"])
+    log = MachineLog.objects.create(machine=machine, status=status, started_at=when, order=order, member=by, **fields)
+    machine.status, machine.status_since, machine.current_order = status, when, order
+    machine.save(update_fields=["status", "status_since", "current_order"])
+    if order:
+        title = (f"Setting up on {machine.name}" + (f" · est. {log.est_minutes} min" if log.est_minutes else "")
+                 if status == "setup" else f"Running on {machine.name}")
+        Event.objects.create(order=order, title=title, note=log.note, member=by, entered_by=by,
+                             stage_from=order.stage, stage_to=order.stage)
+    return log
+
+
 class QualityCheck(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="qcs")
     wash = models.BooleanField("Washing", default=False)

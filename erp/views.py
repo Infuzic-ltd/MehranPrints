@@ -12,8 +12,9 @@ from django.utils import timezone
 from .access import require
 from .helpers import parse_colors, resolve_customer, to_date, to_datetime
 from .actions import ACTIONS, QUICK_ACTIONS
-from .models import (BODY_COLORS, CUSTOMER_STAGES, STAGE_META, STAGES, Customer, Delivery, Enquiry, Event, Machine, Order,
-                     ProductionRun, ProductType, QualityCheck, SampleRound, ScreenSet, StockLot, TeamMember, Technique)
+from .models import (BODY_COLORS, CUSTOMER_STAGES, STAGE_META, STAGES, Customer, Delivery, Enquiry, Event, Machine, MachineLog,
+                     Order, ProductionRun, ProductType, QualityCheck, SampleRound, ScreenSet, StockLot, TeamMember, Technique,
+                     duration_label, set_machine_status)
 
 ACTIVE = ~Q(stage="delivered")
 ACTIVE_ORDERS = ~Q(orders__stage="delivered")
@@ -205,7 +206,10 @@ def challan(request, pk):
 
 @require("machines")
 def machines(request):
-    qs = Machine.objects.select_related("current_order", "current_order__customer", "technique")
+    qs = list(Machine.objects.select_related("current_order", "current_order__customer", "technique"))
+    open_logs = {g.machine_id: g for g in MachineLog.objects.filter(ended_at__isnull=True).select_related("repaired_by", "order", "order__customer")}
+    for m in qs:
+        m.log = open_logs.get(m.pk)
     groups = [{"label": label, "machines": [m for m in qs if m.kind == kind]} for kind, label in Machine.KIND_CHOICES]
     return render(request, "erp/machines.html", {"groups": [g for g in groups if g["machines"]]})
 
@@ -296,9 +300,6 @@ def kiosk_home(request):
     if m.has("dashboard"):
         office.append({"label": "Manager View", "urdu": "مینیجر ویو", "icon": "chart", "hint": "Dashboard & reports",
                        "url": reverse("dashboard"), "tone": "blue"})
-    if m.has("master_data"):
-        office.append({"label": "Master Data", "urdu": "سیٹ اپ", "icon": "maintenance", "hint": "Machines, products…",
-                       "url": reverse("admin:index"), "tone": "slate"})
     return render(request, "erp/kiosk/home.html", {"tiles": tiles, "office": office, "kiosk": True})
 
 
@@ -483,9 +484,10 @@ def _apply_action(action, o, p, by):
         run = ProductionRun.objects.create(order=o, machine=m, qty_printed=qty, qty_rejected=rej,
                                            started_at=start, ended_at=end or timezone.now(), operator=operator)
         done = p.get("complete") == "1" or o.printed_qty >= o.quantity
-        m.status, m.current_order = ("idle", None) if done else ("running", o)
-        m.status_since = timezone.now()
-        m.save()
+        if done:
+            set_machine_status(m, "idle", by=by, issue=f"Finished {o.job_no}")
+        else:
+            set_machine_status(m, "running", order=o, by=by)
         o.advance_to("qc" if done else "production", f"{qty} pcs printed on {m.name}",
                   f"Operator {operator} · {timezone.localtime(run.started_at):%H:%M}–{timezone.localtime(run.ended_at):%H:%M} "
                   f"({run.duration_label}) · rejected {rej}" if run.duration else f"Operator {operator} · rejected {rej}", qty, by)
@@ -507,6 +509,15 @@ def _apply_action(action, o, p, by):
         o.move_to("delivered" if final else o.stage, f"Delivered {qty} pcs · challan {d.challan_no}", note, qty, by)
         return d
     raise Http404
+
+
+def _machine_then(then):
+    """then="machine:<pk>:<status>" → (machine, status): after a new job, go back to that machine's form."""
+    parts = then.split(":")
+    if len(parts) == 3 and parts[0] == "machine" and parts[2] in ("running", "setup"):
+        m = Machine.objects.filter(pk=_int(parts[1])).first()
+        return (m, parts[2]) if m else None
+    return None
 
 
 @require("new_order", kiosk=True)
@@ -534,15 +545,26 @@ def kiosk_new_order(request):
         )
         Event.objects.create(order=o, title="Artwork received – job opened", stage_to="design", member=worker,
                              entered_by=request.member)
+        got = _int(p.get("received_qty"))
+        if got:  # the customer's bulk goods came with the order
+            StockLot.objects.create(order=o, lot_no=1, qty=got)
+            Event.objects.create(order=o, title="Bulk lot 1 received", qty=got, stage_from=o.stage, stage_to=o.stage,
+                                 member=worker, entered_by=request.member)
         then = p.get("then", "")
+        mt = _machine_then(then)
+        if mt:
+            messages.success(request, f"New job {o.job_no} created.")
+            return redirect(f"{reverse('kiosk_machine_set', args=[mt[0].pk, mt[1]])}?job={o.pk}")
         if then in ACTIONS and ACTIONS[then]["stages"] and request.member.has(then):
             messages.success(request, f"New job {o.job_no} created – now {ACTIONS[then]['label'].lower()}.")
             return redirect("kiosk_form", action=then, pk=o.pk)
         return _done(o, f"New job {o.job_no} created")
     then = request.GET.get("then", "")
+    mt = _machine_then(then)
+    then_label = ACTIONS[then]["label"] if then in ACTIONS else f"{mt[0].name} – {MACHINE_STATUS_UI[mt[1]]['label']}" if mt else ""
     return render(request, "erp/kiosk/new_order.html", {
         "a": ACTIONS["new_order"], "kiosk": True, "team": _team(),
-        "then": then if then in ACTIONS else "", "then_label": ACTIONS[then]["label"] if then in ACTIONS else "",
+        "then": then if then_label else "", "then_label": then_label,
         "customers": Customer.objects.all(),
         "products": ProductType.objects.filter(is_active=True),
         "techniques": Technique.objects.filter(is_active=True),
@@ -553,17 +575,67 @@ def kiosk_new_order(request):
 
 @require("machine_status", kiosk=True)
 def kiosk_machine(request):
+    machines = list(Machine.objects.select_related("current_order", "current_order__customer"))
+    open_logs = {g.machine_id: g for g in MachineLog.objects.filter(ended_at__isnull=True).select_related("repaired_by")}
+    for m in machines:
+        m.log = open_logs.get(m.pk)
+    return render(request, "erp/kiosk/machine.html", {"a": ACTIONS["machine_status"], "kiosk": True, "machines": machines})
+
+
+MACHINE_STATUS_UI = {
+    "running": {"label": "Running", "urdu": "چل رہی ہے", "emoji": "🟢", "ask": "Which job is it running?",
+                "ask_ur": "کون سی جاب چل رہی ہے؟"},
+    "setup": {"label": "Setup / Changeover", "urdu": "سیٹ اپ", "emoji": "🟡", "ask": "Setting up for which job?",
+              "ask_ur": "کس جاب کا سیٹ اپ؟"},
+    "idle": {"label": "Idle", "urdu": "بند / خالی", "emoji": "⚪", "ask": "Why is it stopped? (optional)",
+             "ask_ur": "کیوں رکی ہے؟"},
+    "maintenance": {"label": "Repair", "urdu": "مرمت", "emoji": "🔧", "ask": "What is the problem?",
+                    "ask_ur": "کیا خرابی ہے؟"},
+}
+
+
+@require("machine_status", kiosk=True)
+def kiosk_machine_set(request, pk, status):
+    """Change one machine's status, asking only what that status needs."""
+    m = get_object_or_404(Machine.objects.select_related("current_order"), pk=pk)
+    ui = MACHINE_STATUS_UI.get(status) or _404()
+    cur = m.logs.filter(ended_at__isnull=True).first()
+    p = request.POST
+    errors = []
     if request.method == "POST":
-        m = get_object_or_404(Machine, pk=_int(request.POST.get("machine")))
-        st = request.POST.get("status")
-        if st in dict(Machine.STATUS_CHOICES):
-            m.status, m.status_since = st, timezone.now()
-            if st in ("idle", "maintenance"):
-                m.current_order = None
-            m.save()
-        return _done(None, f"{m.name}: {m.get_status_display()}")
-    return render(request, "erp/kiosk/machine.html", {
-        "a": ACTIONS["machine_status"], "kiosk": True, "machines": Machine.objects.select_related("current_order"),
+        order = Order.objects.filter(pk=_int(p.get("order"))).first()
+        est = _int(p.get("est_other")) or _int(p.get("est"))
+        issue = (p.get("issue_other", "").strip() or p.get("issue", "").strip())[:200]
+        fixer = TeamMember.objects.filter(pk=_int(p.get("repaired_by")), user__is_active=True).first()
+        outside = p.get("repair_outside", "").strip()[:80]
+        if status in ("running", "setup") and not order:
+            errors.append("Pick the job – or tap “＋ New job” if it isn't in the list.")
+        if status == "setup" and not est:
+            errors.append("How long will the setup take? Tap an estimate.")
+        if status == "setup" and est > 24 * 60:
+            errors.append("A setup estimate can be at most 24 hours.")
+        if status == "maintenance" and not issue:
+            errors.append("Write what the problem is.")
+        if status == "maintenance" and not (fixer or outside):
+            errors.append("Pick who is repairing it (or type an outside mechanic's name).")
+        if not errors:
+            fields = {"note": p.get("note", "").strip()[:200], "issue": issue if status in ("idle", "maintenance") else ""}
+            if status == "setup":
+                fields["est_minutes"] = est
+            if status == "maintenance":
+                fields.update(repaired_by=None if outside else fixer, repaired_by_name=outside)
+            set_machine_status(m, status, order=order, by=request.member, fix_note=p.get("fix_note", "").strip(), **fields)
+            return _done(order, f"{m.name}: {ui['label']}" + (f" · {order.job_no}" if order else ""))
+
+    jobs = Order.objects.filter(ACTIVE).select_related("customer").order_by("-priority", "job_no")
+    pre = _int(request.GET.get("job")) or (m.current_order_id if status in ("running", "setup") else None)
+    return render(request, "erp/kiosk/machine_set.html", {
+        "a": ACTIONS["machine_status"], "kiosk": True, "m": m, "status": status, "ui": ui, "cur": cur,
+        "jobs": jobs if status in ("running", "setup") else [], "job_pre": _int(p.get("order")) or pre,
+        "errors": errors, "post": p if errors else {}, "team": _team(), "me": request.member,
+        "issues": MachineLog.REPAIR_ISSUES if status == "maintenance" else MachineLog.IDLE_REASONS,
+        "setup_minutes": [(n, duration_label(timedelta(minutes=n))) for n in MachineLog.SETUP_MINUTES], "can_new": request.member.has("new_order"),
+        "statuses": MACHINE_STATUS_UI,
     })
 
 

@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% load erp_extras humanize %}
+{% block title %}Machine report · Mehran Prints{% endblock %}
+{% block bodyclass %}rpt-page{% endblock %}
+{% block heading %}<a href="{% url 'reports' %}" class="dim" style="font-weight:500">{% bi "Reports" %} /</a> {% bi "Machines" %}{% if sel %} · {{ sel.name }}{% endif %}{% endblock %}
+{% block subheading %}How each machine spent its time · breakdowns and repairs · every status change{% endblock %}
+{% block content %}
+{% include "erp/reports/_range.html" %}
+<div class="filters rpt-mfilter no-print"><a href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}" class="{% if not sel %}on{% endif %}">{% bi "All machines" %}</a>{% for m in machines %}<a href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&machine={{ m.pk }}" class="{% if sel == m %}on{% endif %}">{{ m.name }}</a>{% endfor %}</div>
+
+<section class="grid g-kpi four">
+  <div class="card kpi" style="--tone:var(--green)">{% icon 'production' 34 %}<span class="label">{% bi "Utilisation" %}</span><span class="value">{% if tot.util is not None %}{{ tot.util }}%{% else %}–{% endif %}</span><span class="foot">running {{ tot.parts.0.h }} of {{ tot.tracked_h }} logged</span></div>
+  <div class="card kpi" style="--tone:var(--amber)">{% icon 'screens' 34 %}<span class="label">{% bi "Setups" %}</span><span class="value">{{ tot.setup_n }}</span><span class="foot">avg {{ tot.setup_avg }}{% if tot.setup_late %} · {{ tot.setup_late }} over estimate{% endif %}</span></div>
+  <div class="card kpi" style="--tone:var(--red)">{% icon 'maintenance' 34 %}<span class="label">{% bi "Breakdowns" %}</span><span class="value">{{ tot.breakdowns }}</span><span class="foot">down {{ tot.parts.3.h }} · avg fix {{ tot.mttr }}</span></div>
+  <div class="card kpi" style="--tone:var(--blue)">{% icon 'rocket' 34 %}<span class="label">{% bi "Pieces printed" %}</span><span class="value">{{ tot.pcs|intcomma }}</span><span class="foot">{% if tot.per_hour %}{{ tot.per_hour|intcomma }} pcs / production hour{% else %}from production entries{% endif %}</span></div>
+</section>
+
+<section class="card mt" style="padding:6px 8px">
+  <div class="card-h" style="padding:10px 10px 0">{% icon 'machine' 24 %}<h3>{% bi "Where the time went" %}</h3><span class="spacer"></span>
+    <div class="ms-legend">{% for k, lab, c in statuses %}<span><i style="background:{{ c }}"></i>{{ lab }}</span>{% endfor %}</div></div>
+  <table class="table rpt ms-table">
+    <thead><tr><th>{% bi "Machine" %}</th><th style="width:22%;min-width:140px">{% bi "Time split" %}</th><th style="text-align:right">{% bi "Running" %}</th><th style="text-align:right">{% bi "Setup" %}</th><th style="text-align:right">{% bi "Idle" %}</th><th style="text-align:right">{% bi "Repair" %}</th><th style="text-align:right">{% bi "Utilisation" %}</th><th style="text-align:right">{% bi "Breakdowns" %}</th><th style="text-align:right">{% bi "Pieces" %}</th><th style="text-align:right">{% bi "Pcs / hour" %}</th></tr></thead>
+    <tbody>{% for r in table %}<tr>
+      <td><a href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&machine={{ r.m.pk }}"><b>{{ r.m.name }}</b></a><div class="dim" style="font-size:11.5px">{{ r.m.model_name }}</div></td>
+      <td>{% if r.tracked %}<div class="ms-split">{% for p in r.parts %}{% if p.pct %}<i style="width:{{ p.pct|stringformat:'s' }}%;background:{{ p.color }}" title="{{ p.label }} · {{ p.h }} ({{ p.pct }}%)"></i>{% endif %}{% endfor %}</div>{% else %}<span class="dim">No log in these dates</span>{% endif %}</td>
+      {% for p in r.parts %}<td class="num" style="text-align:right">{{ p.h }}</td>{% endfor %}
+      <td class="num" style="text-align:right"><b>{% if r.util is not None %}{{ r.util }}%{% else %}–{% endif %}</b></td>
+      <td class="num" style="text-align:right">{{ r.breakdowns }}{% if r.breakdowns %} <span class="dim">· {{ r.mttr }}</span>{% endif %}</td>
+      <td class="num" style="text-align:right">{{ r.pcs|intcomma }}</td>
+      <td class="num" style="text-align:right">{{ r.per_hour|default_if_none:"–"|intcomma }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="dim" style="font-size:12px;margin:6px 10px 10px">Utilisation = running time ÷ all logged time. Breakdowns show the average time to fix. Pieces and pcs/hour come from production entries.</p>
+</section>
+
+<section class="card mt" style="padding:6px 8px">
+  <div class="card-h" style="padding:10px 10px 0">{% icon 'maintenance' 24 %}<h3>{% bi "Repairs" %}</h3><span class="spacer"></span><span class="muted">{{ repairs|length }}</span></div>
+  <table class="table rpt">
+    <thead><tr><th>{% bi "From" %}</th><th>{% bi "Machine" %}</th><th>{% bi "Problem" %}</th><th>{% bi "Repaired by" %}</th><th>{% bi "What was fixed" %}</th><th style="text-align:right">{% bi "Down time" %}</th></tr></thead>
+    <tbody>{% for g in repairs %}<tr><td class="num">{{ g.started_at|date:"j M, H:i" }}</td><td>{{ g.machine.name }}</td><td><b>{{ g.issue }}</b>{% if g.note %}<div class="dim">{{ g.note }}</div>{% endif %}</td><td>{{ g.repairer|default:"–" }}</td><td>{{ g.fix_note|default:"–" }}</td>
+      <td class="num" style="text-align:right">{% if g.ended_at %}{{ g.duration_label }}{% else %}<span class="status maintenance">still down · {{ g.duration_label }}</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty slim"><div class="dim">No breakdowns in these dates.</div></div></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+
+<section class="card mt" style="padding:6px 8px">
+  <div class="card-h" style="padding:10px 10px 0">{% ui 'timeline' %}<h3>{% bi "Status history" %}</h3><span class="spacer"></span><span class="muted">{{ logs|length }} change{{ logs|length|pluralize }}</span></div>
+  <table class="table rpt">
+    <thead><tr><th>{% bi "From" %}</th><th>{% bi "To" %}</th><th>{% bi "Machine" %}</th><th>{% bi "Status" %}</th><th style="text-align:right">{% bi "Hours" %}</th><th>{% bi "Details" %}</th><th>{% bi "Changed by" %}</th></tr></thead>
+    <tbody>{% for g in logs %}<tr><td class="num">{{ g.started_at|date:"j M, H:i" }}</td><td class="num">{% if g.ended_at %}{{ g.ended_at|date:"j M, H:i" }}{% else %}<b>now</b>{% endif %}</td><td>{{ g.machine.name }}</td>
+      <td><span class="status {{ g.status }}">{{ g.get_status_display }}</span></td><td class="num" style="text-align:right">{{ g.duration_label }}</td>
+      <td>{% if g.order %}<a href="{% url 'order_detail' g.order.pk %}"><b>{{ g.order.job_no }}</b></a> · {{ g.order.design_name }}{% endif %}
+        {% if g.status == 'setup' and g.est_minutes %}<div class="dim">est. {{ g.est_minutes }} min{% if g.setup_over is not None %} · {% if g.setup_over > 0 %}<span style="color:var(--red)">{{ g.setup_over }} min over</span>{% else %}on time{% endif %}{% endif %}</div>{% endif %}
+        {% if g.issue %}<div>{{ g.issue }}</div>{% endif %}{% if g.repairer %}<div class="dim">Repaired by {{ g.repairer }}{% if g.fix_note %} · fixed: {{ g.fix_note }}{% endif %}</div>{% endif %}
+        {% if g.note %}<div class="dim">“{{ g.note }}”</div>{% endif %}</td>
+      <td class="dim">{{ g.member|default:"–" }}</td></tr>
+    {% empty %}<tr><td colspan="7"><div class="empty slim"><div class="dim">No status changes in these dates.</div></div></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

@@ -61,10 +61,9 @@
       {% if 'expenses' in can or 'ledgers' in can %}<a href="{% url 'expense_list' %}" class="{% if u == 'expense_list' %}active{% endif %}">{% ui 'receipt-2' %} {% bi "Expenses" %}</a>{% endif %}
       {% if 'ledgers' in can %}<a href="{% url 'ledger' %}" class="{% if u == 'ledger' %}active{% endif %}">{% ui 'building-bank' %} {% bi "Cash & bank" %}</a>{% endif %}
       {% if 'bank_setup' in can %}<a href="{% url 'billing_setup' %}" class="{% if u == 'billing_setup' or u == 'account_edit' or u == 'account_new' %}active{% endif %}">{% ui 'settings' %} {% bi "Bank & billing setup" %}</a>{% endif %}
-      {% if 'rfq' in can or 'team' in can or 'master_data' in can %}<div class="nav-label">{% bi "Office" %}</div>{% endif %}
+      {% if 'rfq' in can or 'team' in can %}<div class="nav-label">{% bi "Office" %}</div>{% endif %}
       {% if 'rfq' in can %}<a href="{% url 'rfq_list' %}" class="{% if u|slice:':3' == 'rfq' %}active{% endif %}">{% ui 'receipt' %} {% bi "Enquiries & Quotes" %}{% if new_rfqs %}<span class="badge hot">{{ new_rfqs }}</span>{% endif %}</a>{% endif %}
       {% if 'team' in can %}<a href="{% url 'team' %}" class="{% if u|slice:':4' == 'team' %}active{% endif %}">{% ui 'users-group' %} {% bi "Manage Team" %}</a>{% endif %}
-      {% if 'master_data' in can %}<a href="{% url 'admin:index' %}">{% ui 'settings' %} {% bi "Master Data" %}</a>{% endif %}
     </nav>
     {% endwith %}
     <a class="kiosk-cta" href="{% url 'kiosk' %}">

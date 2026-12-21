@@ -58,6 +58,13 @@ class DeliveryAdmin(admin.ModelAdmin):
 
 
 admin.site.register([m.Event, m.ScreenSet, m.QualityCheck])
+
+
+@admin.register(m.MachineLog)
+class MachineLogAdmin(admin.ModelAdmin):
+    list_display = ("machine", "status", "started_at", "ended_at", "order", "est_minutes", "issue", "member")
+    list_filter = ("status", "machine")
+    date_hierarchy = "started_at"
 # Team members are managed in the app (/team/) so permissions stay in one place.
 
 

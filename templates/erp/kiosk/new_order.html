@@ -26,6 +26,7 @@
       <div class="field"><label for="pos">Print position</label><select class="kin" id="pos" name="position">{% for p in positions %}<option>{{ p }}</option>{% endfor %}</select></div></div>
     <div class="field"><div class="flabel">Due date <span class="urdu">ڈلیوری کی تاریخ</span></div><input type="hidden" name="due_date" data-datepicker data-min="today"></div>
     <div class="field"><label for="qty">6 · Quantity <span class="urdu">تعداد</span></label><input class="kin qty" id="qty" name="qty" inputmode="numeric" required>{% include "erp/kiosk/_numpad.html" with target="qty" quick="500,1000,5000" %}</div>
+    <div class="field"><label for="rq">Bulk stock already received? (optional) <span class="urdu">کیا بلک مال آ چکا ہے؟</span></label><input class="kin" id="rq" name="received_qty" inputmode="numeric" pattern="[0-9]*" placeholder="Pieces received now – leave empty if not yet" autocomplete="off"></div>
     <div class="field"><div class="flabel">7 · Artwork <span class="urdu">آرٹ ورک</span></div>{% include "erp/_mediapick.html" with name="artwork" %}</div>
     <div class="field"><div class="flabel">Order taken by <span class="urdu">آرڈر کس نے لیا؟</span></div>{% include "erp/_combo_member.html" with name="done_by" selected=me %}</div>
     <label class="toggle-big"><input type="checkbox" name="urgent" value="1"> 🔥 Urgent job <span class="urdu" style="margin-left:auto;font-size:14px">فوری</span></label>

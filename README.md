@@ -85,11 +85,22 @@ Stages in *italics* are the customer's turn and appear on the dashboard chase li
 
 ## Reports
 
-**Reports** (sidebar and kiosk tile) has four reports. Each has From and To calendars and quick chips (Today, Yesterday, This week, This month, Last month, Last 30 days), and each can be printed or downloaded as Excel/CSV.
+**Reports** (sidebar and kiosk tile) has five reports. Each has From and To calendars and quick chips (Today, Yesterday, This week, This month, Last month, Last 30 days), and each can be printed or downloaded as Excel/CSV.
 - **Production:** pieces, machine hours, pieces per hour and rejects. A chart shows daily output, or weekly for long ranges. Tables break it down by machine, operator and job.
 - **Stock:** customer goods per job: received, printed, rejected, delivered, still unprinted on the floor, and printed but not sent.
 - **Samples:** rounds printed, approved, sent back, first-time approval rate, days to approve, results by customer, and samples waiting with customers.
 - **Raw material:** opening, received, issued and closing stock for every material, plus its value at average cost, cost by job and use by kind.
+- **Machines:** running, setup, idle and repair time per machine, utilisation, setups against their estimates, breakdowns with average fix time, every repair (problem, who repaired it, what was fixed) and the full status history. A chip row filters to one machine.
+
+## Machine status log
+
+Changing a machine's status on the kiosk (**Machine Status**) asks only what that status needs:
+- **Running:** which job. "＋ New job" opens New Order and comes back with the new job picked; New Order also takes bulk stock already received.
+- **Setup:** which job and the estimated setup time.
+- **Repair:** what the problem is and who is repairing it (a team member or an outside mechanic). Leaving repair asks what was fixed.
+- **Idle:** an optional reason.
+
+Each change closes the previous stretch and opens a new one in the machine log (`MachineLog`), kept apart from production entries. Logging production also keeps the log in step (running on that job, or idle once the job is finished).
 
 ## Urdu on office screens
 

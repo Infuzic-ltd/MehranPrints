@@ -120,7 +120,7 @@
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
     sel.classList.add("combo-native");
     const quick = QUICK[sel.dataset.quick] ? sel.dataset.quick : "";
-    const newName = sel.dataset.allowNew;
+    const newName = sel.dataset.allowNew, newLabel = sel.dataset.newLabel || "customer";
     let newInput = null;
     if (newName) { newInput = el("input"); newInput.type = "hidden"; newInput.name = newName; wrap.appendChild(newInput); }
     const btn = el("button", "combo-btn"); btn.type = "button";
@@ -134,7 +134,7 @@
 
     function paintBtn() {
       if (newInput && newInput.value) {
-        btn.innerHTML = `<i class="cav new">＋</i><span class="cl"><b>${esc(newInput.value)}</b><small>New customer – will be added</small></span><span class="chev">▾</span>`;
+        btn.innerHTML = `<i class="cav new">＋</i><span class="cl"><b>${esc(newInput.value)}</b><small>New ${esc(newLabel)} – will be saved</small></span><span class="chev">▾</span>`;
         return;
       }
       const o = sel.options[sel.selectedIndex];
@@ -171,7 +171,7 @@
         });
         if (typed) list.appendChild(it); else list.prepend(it);
       } else if (newInput && q && !opts().some((o) => o.text.toLowerCase() === q)) {
-        const it = el("div", "combo-item add", `<i class="cav new">＋</i><span class="cl"><b>Add “${esc(search.value.trim())}”</b><small>as a new customer</small></span>`);
+        const it = el("div", "combo-item add", `<i class="cav new">＋</i><span class="cl"><b>Add “${esc(search.value.trim())}”</b><small>as ${esc(newLabel)}</small></span>`);
         it.addEventListener("click", () => chooseNew(search.value.trim()));
         list.appendChild(it);
       }

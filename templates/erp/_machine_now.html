@@ -1,0 +1,8 @@
+{% load erp_extras %}{% comment %}What a machine is doing right now, from its open log. Needs m (with m.log).{% endcomment %}
+{% with g=m.log %}{% if g %}<div class="ms-now">
+  {% if g.status == 'running' or g.status == 'setup' %}{% if g.order %}<div><b>{{ g.order.job_no }}</b> · {{ g.order.design_name }}<div class="dim">{{ g.order.customer.name }}</div></div>{% endif %}
+    {% if g.status == 'setup' and g.est_minutes %}<div class="ms-est {% if g.setup_late %}late{% endif %}">⏱ est. {{ g.est_minutes }} min · {{ g.duration_label }} so far</div>{% endif %}
+  {% elif g.status == 'maintenance' %}<div><b>🔧 {{ g.issue }}</b><div class="dim">Repairing: {{ g.repairer|default:"–" }}</div></div>
+  {% elif g.issue %}<div class="dim">{{ g.issue }}</div>{% endif %}
+  {% if g.note %}<div class="dim" style="font-size:12px">“{{ g.note }}”</div>{% endif %}
+</div>{% endif %}{% endwith %}

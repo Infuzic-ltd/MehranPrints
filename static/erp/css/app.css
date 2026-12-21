@@ -1205,3 +1205,30 @@ tr.off td { opacity: .5; }
 }
 .choices.other-acts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .other-acts .choice span img { width: 34px; height: 34px; }
+
+/* ---------- machine status with details ---------- */
+.ms-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.ms-btns .btn { padding: 14px; justify-content: center; }
+.ms-btns .btn.on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.ms-now { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, .2); font-size: 13.5px; display: grid; gap: 4px; }
+.ms-est { color: var(--amber); font-weight: 600; font-size: 12.5px; }
+.ms-est.late { color: var(--red); }
+.ms-form { grid-template-columns: minmax(0, 760px) !important; justify-content: center; }
+.ms-from { margin-bottom: 18px; color: var(--muted); }
+.ms-chips { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ms-other { margin-top: 10px; }
+.ms-newjob { margin-top: 10px; border-style: dashed; color: var(--green); }
+.ms-newjob .urdu { margin-left: 8px; color: var(--muted); }
+.ms-hist { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; margin-top: 10px; }
+.rpt-mfilter { margin: 0 0 16px; flex-wrap: wrap; }
+.ms-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.ms-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ms-split { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, .04); }
+.ms-split i { display: block; height: 100%; min-width: 2px; }
+.ms-table td { vertical-align: middle; }
+@media print { .ms-split, .ms-legend i, .ms-split i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.ms-table td.num, .ms-table th { white-space: nowrap; }
+.ms-table th { white-space: normal; }
+.ms-chips { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.ms-chips .choice span.plain { min-height: 52px; }
+.ms-split { min-width: 160px; }

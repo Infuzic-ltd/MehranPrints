@@ -3,13 +3,13 @@
   {% for key, label, ur, ic, hint in reports %}<a href="{% url key %}?{% if period == 'custom' %}start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}{% else %}period={{ period }}{% endif %}" class="{% if key == report %}on{% endif %}">{% icon ic 26 %}<span>{{ label }}<small class="urdu">{{ ur }}</small></span></a>{% endfor %}
 </div>
 <form class="card rpt-range no-print" method="get" data-autosubmit-dates>
-  <div class="rpt-quick">{% for k, label in quick %}<a href="?period={{ k }}" class="{% if period == k %}on{% endif %}">{% bi label %}</a>{% endfor %}</div>
-  <div class="rpt-dates">
+  <div class="rpt-quick">{% for k, label in quick %}<a href="?period={{ k }}{{ extra_qs }}" class="{% if period == k %}on{% endif %}">{% bi label %}</a>{% endfor %}</div>
+  {% if sel %}<input type="hidden" name="machine" value="{{ sel.pk }}">{% endif %}<div class="rpt-dates">
     <div class="field"><div class="flabel">{% bi "From" %}</div><input type="hidden" name="start" data-datepicker data-max="today" data-required="1" value="{{ start|date:'Y-m-d' }}"></div>
     <div class="field"><div class="flabel">{% bi "To" %}</div><input type="hidden" name="end" data-datepicker data-max="today" data-required="1" value="{{ end|date:'Y-m-d' }}"></div>
     <div class="rpt-tools">
       <button type="button" class="btn" onclick="print()">{% ui 'printer' %} {% bi "Print" %}</button>
-      <a class="btn" href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&format=csv">{% ui 'download' %} {% bi "Excel / CSV" %}</a>
+      <a class="btn" href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}{{ extra_qs }}&format=csv">{% ui 'download' %} {% bi "Excel / CSV" %}</a>
     </div>
   </div>
 </form>
