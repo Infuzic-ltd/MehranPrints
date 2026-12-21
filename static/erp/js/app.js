@@ -38,13 +38,88 @@
     });
   }
 
+  // ------------------------------------------------------------ instant "＋ Add new" (any list, never leave the screen)
+  const meta = (n) => { const m = document.querySelector(`meta[name="${n}"]`); return m ? m.content : ""; };
+  const MAT_KINDS = [["ink", "Ink / colour"], ["chemical", "Chemical"], ["emulsion", "Emulsion"], ["mesh", "Mesh & frames"], ["paper", "Paper"],
+    ["film", "Film / foil"], ["packaging", "Packaging"], ["spare", "Spare parts"], ["other", "Other"]];
+  const MAT_UNITS = ["kg", "litre", "piece", "roll", "metre", "sheet", "packet", "box"];
+  const QUICK = {
+    customer: { title: "New customer", ur: "نیا کسٹمر", fields: [["name", "Customer / company name", "نام"], ["city", "City", "شہر"], ["contact", "Contact person", "رابطہ"], ["phone", "WhatsApp number", "واٹس ایپ", "tel"]] },
+    vendor: { title: "New vendor", ur: "نیا وینڈر", fields: [["name", "Vendor / shop name", "نام"], ["city", "City", "شہر"], ["contact", "Contact person", "رابطہ"], ["phone", "Phone", "فون", "tel"]] },
+    material: { title: "New material", ur: "نیا مال", fields: [["name", "Material name", "نام"], ["urdu", "Urdu name (optional)", "اردو نام"], ["kind", "Type", "قسم", MAT_KINDS], ["unit", "Counted in", "اکائی", MAT_UNITS.map((u) => [u, u])]] },
+    product: { title: "New product", ur: "نئی پروڈکٹ", fields: [["name", "Product name", "نام"]] },
+    technique: { title: "New print type", ur: "نئی پرنٹنگ", fields: [["name", "Print type / technique", "نام"]] },
+    expense_category: { title: "New expense type", ur: "نیا خرچہ", fields: [["name", "Spent on (e.g. Generator repair)", "نام"], ["urdu", "Urdu name (optional)", "اردو نام"]] },
+  };
+  // quickAdd("customer", "Ahmed") → Promise of the saved record ({id, text, …}) or null if cancelled
+  function quickAdd(kind, name, preset) {
+    const spec = QUICK[kind];
+    return new Promise((resolve) => {
+      const back = el("div", "qa-back");
+      const box = el("div", "qa-box", `<h2>＋ ${esc(spec.title)} <span class="urdu">${spec.ur}</span></h2>` +
+        spec.fields.map(([k, label, ur, type], i) => `<div class="field"><label for="qa-${k}">${esc(label)}${i ? "" : " *"} <span class="urdu">${ur}</span></label>` +
+          (Array.isArray(type)
+            ? `<select class="kin" id="qa-${k}" name="${k}">${type.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select>`
+            : `<input class="kin" id="qa-${k}" name="${k}" autocomplete="off" ${type === "tel" ? 'inputmode="tel"' : ""}>`) + `</div>`).join("") +
+        `<p class="qa-err" hidden></p><div class="qa-actions"><button type="button" class="btn qa-cancel">Cancel</button><button type="button" class="btn primary qa-save">✓ Add &amp; select</button></div>`);
+      back.appendChild(box); document.body.appendChild(back);
+      const inp = (k) => box.querySelector(`[name="${k}"]`);
+      inp("name").value = name || "";
+      Object.entries(preset || {}).forEach(([k, v]) => { if (inp(k) && v) inp(k).value = v; });
+      const err = $(".qa-err", box), save = $(".qa-save", box);
+      const done = (v) => { back.remove(); resolve(v); };
+      function submit() {
+        const fd = new FormData();
+        $$("input, select", box).forEach((i) => fd.append(i.name, i.value));
+        if (!fd.get("name").trim()) { err.hidden = false; err.textContent = "Type a name first · نام لکھیں"; inp("name").focus(); return; }
+        save.disabled = true; save.textContent = "Saving…";
+        fetch(meta("quick-url").replace("KIND", kind), { method: "POST", body: fd, headers: { "X-CSRFToken": meta("csrf") }, credentials: "same-origin" })
+          .then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(j.error || "Could not save"))))
+          .then(done)
+          .catch((e) => { err.hidden = false; err.textContent = typeof e === "string" ? e : "No connection – try again"; save.disabled = false; save.innerHTML = "✓ Add &amp; select"; });
+      }
+      save.addEventListener("click", submit);
+      $(".qa-cancel", box).addEventListener("click", () => done(null));
+      back.addEventListener("click", (e) => { if (e.target === back) done(null); });
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); submit(); }
+        else if (e.key === "Escape") done(null);
+      });
+      setTimeout(() => { const n = inp("name"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 30);
+    });
+  }
+  window.mpQuickAdd = quickAdd;
+
+  // tile groups: <div class="choices" data-quick="product" data-field="product"> gets a "＋ Add" tile
+  function initQuickChoices(box) {
+    if (box.dataset.ready || !QUICK[box.dataset.quick]) return; box.dataset.ready = 1;
+    const kind = box.dataset.quick, field = box.dataset.field;
+    const img = $("img", box), size = img ? img.getAttribute("width") || 44 : 44;
+    const add = el("label", "choice qa-tile", `<span><i class="qa-plus">＋</i>Add new<small class="urdu">${QUICK[kind].ur}</small></span>`);
+    box.appendChild(add);
+    add.addEventListener("click", (e) => {
+      e.preventDefault();
+      quickAdd(kind, "").then((r) => {
+        if (!r) return;
+        let radio = $$(`input[name="${field}"]`, box).find((i) => i.value === String(r.id));
+        if (!radio) {
+          const lab = el("label", "choice", `<input type="radio" name="${esc(field)}" value="${esc(r.id)}"><span><img class="ico" src="${esc(r.icon)}" alt="" width="${size}" height="${size}">${esc(r.text)}${r.urdu ? `<small class="urdu">${esc(r.urdu)}</small>` : ""}</span>`);
+          add.before(lab); radio = $("input", lab);
+        }
+        radio.checked = true;
+        radio.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+  }
+
   // ------------------------------------------------------------ searchable dropdown
-  // <select class="combo" data-placeholder="…" [data-allow-new="new_customer"] [data-autosubmit]>
+  // <select class="combo" data-placeholder="…" [data-quick="customer"] [data-allow-new="new_customer"] [data-autosubmit]>
   function initCombo(sel) {
     if (sel.dataset.ready) return; sel.dataset.ready = 1;
     const wrap = el("div", "combo-wrap");
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
     sel.classList.add("combo-native");
+    const quick = QUICK[sel.dataset.quick] ? sel.dataset.quick : "";
     const newName = sel.dataset.allowNew;
     let newInput = null;
     if (newName) { newInput = el("input"); newInput.type = "hidden"; newInput.name = newName; wrap.appendChild(newInput); }
@@ -70,19 +145,38 @@
     function render() {
       const q = search.value.trim().toLowerCase();
       list.innerHTML = "";
-      const hits = opts().filter((o) => !q || (o.text + " " + (o.dataset.sub || "")).toLowerCase().includes(q));
+      const hits = opts().filter((o) => (o.value || o.text.trim()) && (!q || (o.text + " " + (o.dataset.sub || "")).toLowerCase().includes(q)));
       hits.forEach((o, i) => {
         const it = el("div", "combo-item" + (o.selected && o.value ? " sel" : ""), `${avatar(o)}<span class="cl"><b>${esc(o.text)}</b>${o.dataset.sub ? `<small>${esc(o.dataset.sub)}</small>` : ""}</span>`);
         it.addEventListener("click", () => choose(o));
         list.appendChild(it);
       });
-      if (newInput && q && !opts().some((o) => o.text.toLowerCase() === q)) {
+      if (quick && !(q && opts().some((o) => o.text.toLowerCase() === q))) {
+        const typed = search.value.trim();
+        const it = el("div", "combo-item add", `<i class="cav new">＋</i><span class="cl"><b>${typed ? `Add “${esc(typed)}”` : esc("Add new " + QUICK[quick].title.replace(/^New /, ""))}</b><small>Create it right here · ${QUICK[quick].ur}</small></span>`);
+        it.addEventListener("click", () => {
+          close();
+          quickAdd(quick, typed).then((r) => {
+            if (!r) return btn.focus();
+            let o = opts().find((x) => x.value === String(r.id));
+            if (!o) {
+              o = new Option(r.text, r.id);
+              if (r.initials) o.dataset.initials = r.initials;
+              if (r.color) o.dataset.color = r.color;
+              if (r.sub) o.dataset.sub = r.sub;
+              sel.add(o);
+            }
+            choose(o);
+          });
+        });
+        if (typed) list.appendChild(it); else list.prepend(it);
+      } else if (newInput && q && !opts().some((o) => o.text.toLowerCase() === q)) {
         const it = el("div", "combo-item add", `<i class="cav new">＋</i><span class="cl"><b>Add “${esc(search.value.trim())}”</b><small>as a new customer</small></span>`);
         it.addEventListener("click", () => chooseNew(search.value.trim()));
         list.appendChild(it);
       }
       if (!list.children.length) list.appendChild(el("div", "combo-empty", "No match – try another spelling"));
-      active = 0; mark();
+      active = quick && !q && list.children.length > 1 ? 1 : 0; mark(); // Enter still picks a real entry first
     }
     function mark() { $$(".combo-item", list).forEach((it, i) => it.classList.toggle("act", i === active)); }
     function open(initial) {
@@ -244,7 +338,7 @@
   if (ml) {
     const form = ml.closest("form"), list = $(".ml-list", ml), empty = $(".ml-empty", ml);
     const tpl = document.getElementById("lineTpl"), numpad = $(".numpad", form);
-    const tiles = $$(".mat-tile", form), checkStock = !!ml.dataset.checkStock;
+    const tiles = $$(".mat-tile:not(.qa-tile)", form), checkStock = !!ml.dataset.checkStock;
     let n = 0;
     const tileFor = (id) => tiles.find((t) => t.dataset.id === String(id));
     function focusRow(row) {
@@ -296,6 +390,24 @@
       e.preventDefault(); kind = a.dataset.kind; $$(".mat-kinds a", form).forEach((x) => x.classList.toggle("on", x === a)); filter();
     }));
     if (search) search.addEventListener("input", filter);
+    // ＋ New material: create it on the spot and drop it straight into the lines
+    const addTile = $("[data-quick-mat]", form);
+    if (addTile) addTile.addEventListener("click", () => {
+      quickAdd("material", search ? search.value.trim() : "", { kind: kind }).then((r) => {
+        if (!r) return;
+        let t = tileFor(r.id);
+        if (!t) {
+          t = el("button", "mat-tile", `<img class="ico" src="${esc(r.icon)}" alt="" width="40" height="40"><b>${esc(r.name)}</b>${r.urdu ? `<small class="urdu">${esc(r.urdu)}</small>` : ""}<em>${esc(r.stock)} ${esc(r.unit)} in store</em><i class="mt-check">✓</i>`);
+          t.type = "button";
+          Object.assign(t.dataset, { id: r.id, kind: r.kind, name: r.name, urdu: r.urdu || "", unit: r.unit, stock: r.stock, rate: r.rate || "", icon: r.icon });
+          addTile.before(t); tiles.push(t);
+          t.addEventListener("click", () => add(t));
+        }
+        if (search) search.value = "";
+        kind = ""; $$(".mat-kinds a", form).forEach((x) => x.classList.toggle("on", !x.dataset.kind)); filter();
+        add(t);
+      });
+    });
     // lines kept after a failed save
     try { JSON.parse(document.getElementById("mlInit").textContent || "[]").forEach((r) => { const t = tileFor(r.id); if (t) add(t, r.qty, r.rate, false); }); } catch (e) { /* ignore */ }
     refresh();
@@ -512,6 +624,7 @@
   function initAll(root) {
     $$(".numpad", root).forEach(initNumpad);
     $$("select.combo", root).forEach(initCombo);
+    $$(".choices[data-quick]", root).forEach(initQuickChoices);
     $$("input[data-datepicker]", root).forEach(initDate);
     $$("input[data-timepicker]", root).forEach(initTime);
     $$(".colorpick", root).forEach(initColorpick);

@@ -12,7 +12,7 @@
   <input type="hidden" name="back" value="{{ back }}">
   <div class="card">
     <div class="field"><div class="flabel">1 · What was the money spent on? <span class="urdu">پیسے کس چیز پر خرچ ہوئے؟</span></div>
-      <div class="choices exp-cats">
+      <div class="choices exp-cats" data-quick="expense_category" data-field="category">
         {% for c in categories %}<label class="choice"><input type="radio" name="category" value="{{ c.pk }}" {% if post.category == c.pk|stringformat:'d' %}checked{% endif %}><span>{% icon c.icon 46 %}{{ c.name }}{% if c.urdu %}<small class="urdu">{{ c.urdu }}</small>{% endif %}</span></label>{% endfor %}
       </div></div>
     <div class="field"><div class="flabel">3 · Paid from <span class="urdu">رقم کہاں سے دی؟</span></div><div class="choices pay-acc">

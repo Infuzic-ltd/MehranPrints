@@ -6,7 +6,7 @@
 {% if not vendor %}
 <form class="card" style="max-width:640px" method="get">
   <div class="card-h">{% icon 'money-bag' 26 %}<h3>{% bi "Who are we paying?" %}</h3></div>
-  <select class="combo" name="vendor" data-placeholder="Search vendor…" data-autosubmit>
+  <select class="combo" name="vendor" data-quick="vendor" data-placeholder="Search vendor…" data-autosubmit>
     <option value=""></option>
     {% for v in vendors %}<option value="{{ v.pk }}" data-color="{{ v.color }}" data-initials="{{ v.initials }}" data-sub="{{ v.city }}{% if v.balance > 0 %} · we owe Rs {{ v.balance|floatformat:0|intcomma }}{% endif %}">{{ v.name }}</option>{% endfor %}
   </select>

@@ -254,6 +254,12 @@ class Order(models.Model):
                              entered_by=entered_by or getattr(self, "_entered_by", None) or by,
                              stage_from=prev, stage_to=stage)
 
+    def advance_to(self, stage, title, note="", qty=None, by=None, entered_by=None):
+        """Like move_to, but never sends a job backwards: work entered out of order is logged
+        on the job's timeline and the job stays where it is."""
+        ahead = STAGE_KEYS.index(stage) > STAGE_KEYS.index(self.stage)
+        self.move_to(stage if ahead else self.stage, title, note, qty, by, entered_by)
+
     # ---- quantities ----------------------------------------------------
     def _sum(self, qs, field):
         return qs.aggregate(s=Sum(field))["s"] or 0

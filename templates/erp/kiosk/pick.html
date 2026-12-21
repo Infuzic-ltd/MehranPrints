@@ -2,16 +2,17 @@
 {% block kiosk %}
 {% include "erp/kiosk/_khead.html" with step=1 %}
 <form class="k-search">{% ui 'search' %}<input name="q" value="{{ q }}" placeholder="Type job no., design or customer…  ·  جاب نمبر لکھیں"></form>
+{% if others or can_new %}<div class="pick-sec"><b>{% if a.stages %}Waiting for this step{% else %}Open jobs{% endif %}</b>{% if a.stages %}<span class="urdu">اس مرحلے کے منتظر</span>{% endif %}</div>{% endif %}
 <div class="jobs">
-  {% for o in orders %}
-  <a class="jobcard" href="{% if a.key == 'find' %}{% url 'kiosk_job' o.pk %}{% else %}{% url 'kiosk_form' a.key o.pk %}{% endif %}">
-    {% include "erp/_art.html" %}
-    <div style="min-width:0"><div class="job">{{ o.job_no }}{% if o.priority == 'urgent' %} · <span style="color:var(--red)">🔥 URGENT</span>{% endif %}</div>
-      <div class="nm">{{ o.design_name }}</div><div class="ex">{{ o.customer.name }}</div>
-      <div class="meta"><span class="chip ghost">{% icon o.product_type.icon 16 %} {{ o.product_type.name }}</span><span class="chip ghost num">{{ o.quantity|intcomma }} pcs</span>{% include "erp/_swatches.html" %}</div></div>
-  </a>
+  {% if can_new %}<a class="jobcard newjob" href="{% url 'kiosk_new_order' %}?then={{ a.key }}"><span class="qa-plus">＋</span><div><div class="nm">New order</div><div class="ex">Job not opened yet? Open it now and carry on with {{ a.label|lower }}.</div><div class="urdu">نیا آرڈر بنائیں</div></div></a>{% endif %}
+  {% for o in orders %}{% include "erp/kiosk/_pickcard.html" %}
   {% empty %}
-  <div class="empty" style="grid-column:1/-1">{% icon 'done' 96 %}<div>No jobs waiting for this step right now.</div><div class="urdu">اس مرحلے کے لیے کوئی جاب نہیں</div></div>
+  {% if not others and not can_new %}<div class="empty" style="grid-column:1/-1">{% icon 'done' 96 %}<div>{% if q %}No job matches “{{ q }}”.{% else %}No open jobs yet.{% endif %}</div><div class="urdu">کوئی جاب نہیں ملی</div></div>
+  {% elif not can_new %}<div class="empty slim" style="grid-column:1/-1"><div>Nothing is waiting for this step – pick any job below.</div><div class="urdu">نیچے سے کوئی بھی جاب چنیں</div></div>{% endif %}
   {% endfor %}
 </div>
+{% if others %}
+<div class="pick-sec"><b>{% if q %}Other jobs matching “{{ q }}”{% else %}All other open jobs{% endif %}</b><span class="dim">· {{ a.label|lower }} works on any job</span><span class="urdu">باقی تمام جابز</span></div>
+<div class="jobs">{% for o in others %}{% include "erp/kiosk/_pickcard.html" with other=1 %}{% endfor %}</div>
+{% endif %}
 {% endblock %}

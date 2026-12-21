@@ -3,6 +3,7 @@
 {% url 'kiosk_pick' a.key as back %}
 {% include "erp/kiosk/_khead.html" with step=2 back=back %}
 {% if errors %}<div class="msg error k-errors">{% ui 'alert-triangle' %}<div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+{% if off_flow and not errors %}<div class="k-banner">{% ui 'timeline' %}<div>{{ o.job_no }} is at <b>{{ o.stage_meta.label }}</b>. You can still save this – it goes on the job's history{% if o.stage != 'delivered' %} and the job only ever moves forward{% endif %}.</div><span class="urdu">یہ اندراج محفوظ ہو جائے گا</span></div>{% endif %}
 <form method="post" class="kform">{% csrf_token %}
   <div class="card">
     {% include "erp/kiosk/_jobsummary.html" %}

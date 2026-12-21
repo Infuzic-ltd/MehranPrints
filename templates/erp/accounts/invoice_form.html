@@ -6,7 +6,7 @@
 {% if not customer %}
 <form class="card" style="max-width:640px" method="get">
   <div class="card-h">{% icon 'exporter' 26 %}<h3>{% bi "Choose the customer" %}</h3></div>
-  <select class="combo" name="customer" data-placeholder="Search customer by name or city…" data-autosubmit>
+  <select class="combo" name="customer" data-quick="customer" data-placeholder="Search customer by name or city…" data-autosubmit>
     <option value=""></option>
     {% for x in customers %}<option value="{{ x.pk }}" data-color="{{ x.color }}" data-initials="{{ x.initials }}" data-sub="{{ x.city }}{% if x.contact_person %} · {{ x.contact_person }}{% endif %}">{{ x.name }}</option>{% endfor %}
   </select>

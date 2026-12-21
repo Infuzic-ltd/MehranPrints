@@ -11,7 +11,7 @@
   </div>
   <div class="card sticky-card">
     <div class="card-h">{% icon 'exporter' 26 %}<h3>{% bi "Customer" %}</h3></div>
-    <div class="field">{% include "erp/_combo_customer.html" %}<div class="dim" style="margin-top:6px;font-size:12px">New customer? Type the name and tap “Add”.</div></div>
+    <div class="field">{% include "erp/_combo_customer.html" %}<div class="dim" style="margin-top:6px;font-size:12px">New customer? Type the name and tap “＋ Add” – it is saved straight away.</div></div>
     <div class="field"><label for="cp">{% bi "Contact person" %}</label><input class="kin" id="cp" name="contact_person" placeholder="Merchandiser name"></div>
     <div class="field"><div class="flabel">{% bi "Received via" %}</div><div class="choices" style="grid-template-columns:1fr 1fr">
       {% for k, label in channels %}<label class="choice"><input type="radio" name="channel" value="{{ k }}" {% if forloop.first %}checked{% endif %}><span style="min-height:58px">{% bi label %}</span></label>{% endfor %}</div></div>

@@ -81,6 +81,9 @@
         {% for a in next_actions %}<a class="btn {% if forloop.first %}primary{% endif %}" href="{% if a.key == 'issue_material' %}{% url 'kiosk_issue' %}?job={{ o.pk }}&back={{ request.path|urlencode }}{% else %}{% url 'kiosk_form' a.key o.pk %}{% endif %}">{% icon a.icon 20 %}{{ a.label }} <span class="urdu ur-sub">{{ a.urdu }}</span></a>
         {% empty %}<span class="muted">Job complete ✔</span>{% endfor %}
       </div>
+      {% if other_actions %}<details class="other-steps"><summary>{% bi "Other steps" %} <span class="dim">({{ other_actions|length }})</span></summary><div class="next">
+        {% for a in other_actions %}<a class="btn" href="{% if a.key == 'issue_material' %}{% url 'kiosk_issue' %}?job={{ o.pk }}&back={{ request.path|urlencode }}{% else %}{% url 'kiosk_form' a.key o.pk %}{% endif %}">{% icon a.icon 20 %}{{ a.label }} <span class="urdu ur-sub">{{ a.urdu }}</span></a>{% endfor %}
+      </div></details>{% endif %}
     </div>
     <div class="card">
       <div class="card-h">{% icon 'stock' 22 %}<h3>{% bi "Bulk stock lots" %}</h3><span class="spacer"></span><span class="muted num">{{ o.received_qty|intcomma }} / {{ o.quantity|intcomma }}</span></div>

@@ -1,0 +1,6 @@
+{% load erp_extras humanize %}<a class="jobcard" href="{% if a.key == 'find' %}{% url 'kiosk_job' o.pk %}{% else %}{% url 'kiosk_form' a.key o.pk %}{% endif %}">
+    {% include "erp/_art.html" %}
+    <div style="min-width:0"><div class="job">{{ o.job_no }}{% if o.priority == 'urgent' %} · <span style="color:var(--red)">🔥 URGENT</span>{% endif %}</div>
+      <div class="nm">{{ o.design_name }}</div><div class="ex">{{ o.customer.name }}</div>
+      <div class="meta">{% if other %}<span class="chip ghost">{% icon o.stage_meta.icon 16 %} {{ o.stage_meta.label }}</span>{% endif %}<span class="chip ghost">{% icon o.product_type.icon 16 %} {{ o.product_type.name }}</span><span class="chip ghost num">{{ o.quantity|intcomma }} pcs</span>{% include "erp/_swatches.html" %}</div></div>
+  </a>

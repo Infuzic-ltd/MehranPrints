@@ -5,14 +5,15 @@
   {% icon a.icon 64 %}<div><h1>{{ a.label }}</h1><div class="urdu">{{ a.urdu }}</div></div>
   {% include "erp/kiosk/_userchip.html" %}
 </header>
-<form method="post" enctype="multipart/form-data" class="kform">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="kform">{% csrf_token %}{% if then %}<input type="hidden" name="then" value="{{ then }}">
+<div class="k-banner">{% ui 'arrow-right' %}<div>After saving, you go straight to <b>{{ then_label }}</b> for this new job.</div><span class="urdu">محفوظ کرنے کے بعد اگلا مرحلہ کھلے گا</span></div>{% endif %}
   <div class="card">
     <div class="field"><div class="flabel">1 · Which customer? <span class="urdu">کون سا کسٹمر؟</span></div>
       {% include "erp/_combo_customer.html" %}
-      <div class="dim" style="margin-top:8px;font-size:12.5px">Type to search. Not in the list? Type the name and tap “Add as new customer”.</div></div>
-    <div class="field"><div class="flabel">2 · What are we printing on? <span class="urdu">کس چیز پر پرنٹ؟</span></div><div class="choices">
+      <div class="dim" style="margin-top:8px;font-size:12.5px">Type to search. Not in the list? Tap “＋ Add new customer” – it is saved straight away.</div></div>
+    <div class="field"><div class="flabel">2 · What are we printing on? <span class="urdu">کس چیز پر پرنٹ؟</span></div><div class="choices" data-quick="product" data-field="product">
       {% for p in products %}<label class="choice"><input type="radio" name="product" value="{{ p.pk }}" {% if forloop.first %}checked{% endif %}><span>{% icon p.icon 48 %}{{ p.name }}</span></label>{% endfor %}</div></div>
-    <div class="field"><div class="flabel">3 · Printing technique <span class="urdu">پرنٹنگ کا طریقہ</span></div><div class="choices">
+    <div class="field"><div class="flabel">3 · Printing technique <span class="urdu">پرنٹنگ کا طریقہ</span></div><div class="choices" data-quick="technique" data-field="technique">
       {% for t in techniques %}<label class="choice"><input type="radio" name="technique" value="{{ t.pk }}" {% if forloop.first %}checked{% endif %}><span>{% icon t.icon 44 %}{{ t.name }}</span></label>{% endfor %}</div></div>
     <div class="field"><div class="flabel">4 · Body colours <span class="urdu">کپڑے کے رنگ</span></div>
       <div class="dim" style="margin:-4px 0 10px;font-size:12.5px">Colour of the garments / fabric we will print on – tap all that apply.</div>

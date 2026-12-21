@@ -29,7 +29,7 @@ GLOSSARY = {
     "Last month": "پچھلا مہینہ", "Last 30 days": "پچھلے 30 دن", "Custom": "اپنی تاریخیں", "Active (shows in lists)": "فعال",
     "Urdu name": "اردو نام", "Result": "نتیجہ", "Comments": "کمنٹس", "Decision": "فیصلہ", "Sent": "بھیجے",
     # ---- jobs & production
-    "Journey": "جاب کا سفر", "Next step": "اگلا قدم", "Stock reconciliation": "اسٹاک کا حساب", "Ordered": "آرڈر",
+    "Journey": "جاب کا سفر", "Next step": "اگلا قدم", "Other steps": "دیگر مراحل", "Stock reconciliation": "اسٹاک کا حساب", "Ordered": "آرڈر",
     "Stock received": "اسٹاک وصول", "Printed OK": "ٹھیک پرنٹ", "Printed": "پرنٹ ہوئے", "Rejected": "ریجیکٹ",
     "Delivered": "ڈلیور", "Sampling rounds": "سیمپل راؤنڈ", "Round": "راؤنڈ", "Press": "پریس",
     "Customer comments": "کسٹمر کے کمنٹس", "Production runs": "پروڈکشن", "Production": "پروڈکشن",

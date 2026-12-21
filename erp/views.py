@@ -38,6 +38,12 @@ def _next_actions(member, order):
     return sorted(acts, key=lambda a: a["stages"][0] != order.stage)
 
 
+def _other_actions(member, order, shown):
+    """Every other job step this member can do – work doesn't always arrive in order."""
+    keys = {a["key"] for a in shown}
+    return [a for a in QUICK_ACTIONS if a["stages"] and a["key"] not in keys and member.has(a["key"])]
+
+
 def _done(order=None, msg="Saved"):
     q = {"msg": msg}
     if order:
@@ -161,7 +167,8 @@ def order_detail(request, pk):
         {"label": "Delivered", "qty": deliv, "w": round(deliv * 100 / base)},
     ]
     return render(request, "erp/order_detail.html", {
-        "o": o, "steps": steps, "recon": recon, "next_actions": _next_actions(request.member, o),
+        "o": o, "steps": steps, "recon": recon, "next_actions": (nxt := _next_actions(request.member, o)),
+        "other_actions": _other_actions(request.member, o, nxt),
         "job_url": request.build_absolute_uri(reverse("kiosk_job", args=[o.pk])),
         "balance": max(0, recv - printed - rej),
         "cost": _job_cost_for(request.member, o),
@@ -307,17 +314,25 @@ def kiosk_pick(request, action):
     if action == "issue_material" and request.GET.get("nojob") and request.member.has("store_issue"):
         return redirect("kiosk_issue")
     orders = Order.objects.select_related("customer", "product_type", "technique")
-    orders = orders.filter(stage__in=a["stages"]) if a["stages"] else orders.filter(ACTIVE)
     q = request.GET.get("q", "").strip()
     if q:
         orders = orders.filter(Q(job_no__icontains=q) | Q(design_name__icontains=q) | Q(customer__name__icontains=q))
-    return render(request, "erp/kiosk/pick.html", {"a": a, "orders": orders, "q": q, "kiosk": True})
+    waiting = orders.filter(stage__in=a["stages"]) if a["stages"] else orders.filter(ACTIVE)
+    # never a dead end: any other open job can take this step too (searching also finds delivered ones)
+    others = orders.exclude(pk__in=waiting.values("pk")) if a["stages"] else orders.none()
+    if not q:
+        others = others.filter(ACTIVE)
+    return render(request, "erp/kiosk/pick.html", {
+        "a": a, "orders": waiting, "others": others[:60], "q": q, "kiosk": True,
+        "can_new": a["key"] != "find" and request.member.has("new_order")})
 
 
 @require(kiosk=True)
 def kiosk_job(request, pk):
     o = get_object_or_404(Order.objects.select_related("customer", "product_type", "technique"), pk=pk)
-    return render(request, "erp/kiosk/job.html", {"o": o, "acts": _next_actions(request.member, o), "kiosk": True})
+    acts = _next_actions(request.member, o)
+    return render(request, "erp/kiosk/job.html", {"o": o, "acts": acts, "kiosk": True,
+                                                  "others": _other_actions(request.member, o, acts)})
 
 
 def _404():
@@ -332,9 +347,7 @@ def kiosk_form(request, action, pk):
     o = get_object_or_404(Order.objects.select_related("customer", "product_type"), pk=pk)
     if action == "issue_material":  # the store-lines screen handles colour issues for a job
         return redirect(f"{reverse('kiosk_issue')}?job={o.pk}&back={reverse('kiosk_job', args=[o.pk])}")
-    if o.stage not in a["stages"]:
-        messages.warning(request, f"{o.job_no} is in '{o.stage_meta['label']}' – this step is not available.")
-        return redirect("kiosk_job", pk=o.pk)
+    off_flow = o.stage not in a["stages"]  # allowed – just say so; the job never moves backwards
 
     errors = []
     if request.method == "POST":
@@ -348,7 +361,7 @@ def kiosk_form(request, action, pk):
             return redirect(f"{reverse('challan', args=[result.pk])}?print=1&saved=1")
         return _done(o, result)
 
-    ctx = {"a": a, "o": o, "kiosk": True, "team": _team(), "errors": errors,
+    ctx = {"a": a, "o": o, "kiosk": True, "team": _team(), "errors": errors, "off_flow": off_flow,
            "post": request.POST if errors else {}}
     if action == "sample_done":
         ctx["presses"] = Machine.objects.filter(kind="manual_press")
@@ -416,20 +429,20 @@ def _apply_action(action, o, p, by):
     qty = _int(p.get("qty"))
     note = p.get("note", "").strip()
     if action == "design_done":
-        o.move_to("screens", "Design ready", note, by=by)
+        o.advance_to("screens", "Design ready", note, by=by)
         return "Design marked ready"
     if action == "screens_made":
         ScreenSet.objects.create(order=o, count=qty or 1, mesh=p.get("mesh", ""), rack=p.get("rack", ""))
-        o.move_to("wait_fabric", f"{qty} screens made", f"Mesh {p.get('mesh', '-')} · Rack {p.get('rack', '-')}", qty, by)
+        o.advance_to("wait_fabric", f"{qty} screens made", f"Mesh {p.get('mesh', '-')} · Rack {p.get('rack', '-')}", qty, by)
         return "Screens saved"
     if action == "fabric_in":
-        o.move_to("sampling", "Sample fabric received", note, qty, by)
+        o.advance_to("sampling", "Sample fabric received", note, qty, by)
         return "Sample fabric received"
     if action == "sample_done":
         n = o.samples.count() + 1
         press = Machine.objects.filter(pk=_int(p.get("press"))).first()
         SampleRound.objects.create(order=o, round_no=n, press=press, pieces=qty or 3)
-        o.move_to("sample_dispatch", f"Sample round {n} printed", f"On {press or 'manual press'}", qty, by)
+        o.advance_to("sample_dispatch", f"Sample round {n} printed", f"On {press or 'manual press'}", qty, by)
         return f"Sample round {n} saved – ready to send"
     if action == "sample_dispatch":
         s = o.samples.last()
@@ -438,7 +451,7 @@ def _apply_action(action, o, p, by):
         if s:
             s.dispatched_at = timezone.now()
             s.save(update_fields=["dispatched_at"])
-        o.move_to("wait_approval", f"Samples sent · challan {d.challan_no}", note, d.qty, by)
+        o.advance_to("wait_approval", f"Samples sent · challan {d.challan_no}", note, d.qty, by)
         return d
     if action == "sample_result":
         s = o.samples.filter(status="pending").last()
@@ -449,14 +462,18 @@ def _apply_action(action, o, p, by):
             s.decided_at = timezone.now()
             s.save()
         if approved:
-            o.move_to("production" if o.received_qty else "wait_bulk", "Sample approved 🎉", note, by=by)
+            o.advance_to("production" if o.received_qty else "wait_bulk", "Sample approved 🎉", note, by=by)
             return "Sample approved"
-        o.move_to("sampling", "Resample requested", note, by=by)
+        if o.stage in ("sampling", "sample_dispatch", "wait_approval"):  # back round the sample loop
+            o.move_to("sampling", "Resample requested", note, by=by)
+        else:
+            o.advance_to("sampling", "Resample requested", note, by=by)
         return "Resample comments saved"
     if action == "stock_in":
         n = o.lots.count() + 1
         StockLot.objects.create(order=o, lot_no=n, qty=qty)
-        o.move_to("production", f"Bulk lot {n} received", note, qty, by)
+        # bulk that arrives early (sample not approved yet) is logged; the job moves on once it's approved
+        o.advance_to("production" if o.stage == "wait_bulk" else o.stage, f"Bulk lot {n} received", note, qty, by)
         return f"Lot {n} received ({qty} pcs)"
     if action == "production":
         m = get_object_or_404(Machine, pk=_int(p.get("machine")))
@@ -469,7 +486,7 @@ def _apply_action(action, o, p, by):
         m.status, m.current_order = ("idle", None) if done else ("running", o)
         m.status_since = timezone.now()
         m.save()
-        o.move_to("qc" if done else "production", f"{qty} pcs printed on {m.name}",
+        o.advance_to("qc" if done else "production", f"{qty} pcs printed on {m.name}",
                   f"Operator {operator} · {timezone.localtime(run.started_at):%H:%M}–{timezone.localtime(run.ended_at):%H:%M} "
                   f"({run.duration_label}) · rejected {rej}" if run.duration else f"Operator {operator} · rejected {rej}", qty, by)
         return f"{qty} pieces logged"
@@ -478,10 +495,10 @@ def _apply_action(action, o, p, by):
         checker = by
         qc = QualityCheck.objects.create(order=o, notes=note, checked_by=checker, **checks)
         if qc.passed:
-            o.move_to("ready", "QC passed ✔", note, by=by)
+            o.advance_to("ready", "QC passed ✔", note, by=by)
             return "QC passed"
         failed = ", ".join(k for k, v in checks.items() if not v)
-        o.move_to("qc", f"QC failed: {failed}", note, by=by)
+        o.advance_to("qc", f"QC failed: {failed}", note, by=by)
         return "QC failure recorded"
     if action == "deliver":
         d = Delivery.objects.create(order=o, kind="bulk", qty=qty, vehicle=p.get("vehicle", ""),
@@ -517,9 +534,15 @@ def kiosk_new_order(request):
         )
         Event.objects.create(order=o, title="Artwork received – job opened", stage_to="design", member=worker,
                              entered_by=request.member)
+        then = p.get("then", "")
+        if then in ACTIONS and ACTIONS[then]["stages"] and request.member.has(then):
+            messages.success(request, f"New job {o.job_no} created – now {ACTIONS[then]['label'].lower()}.")
+            return redirect("kiosk_form", action=then, pk=o.pk)
         return _done(o, f"New job {o.job_no} created")
+    then = request.GET.get("then", "")
     return render(request, "erp/kiosk/new_order.html", {
         "a": ACTIONS["new_order"], "kiosk": True, "team": _team(),
+        "then": then if then in ACTIONS else "", "then_label": ACTIONS[then]["label"] if then in ACTIONS else "",
         "customers": Customer.objects.all(),
         "products": ProductType.objects.filter(is_active=True),
         "techniques": Technique.objects.filter(is_active=True),

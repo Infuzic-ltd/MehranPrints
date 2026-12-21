@@ -12,12 +12,10 @@
   <div class="card">
     {% if mode == 'receive' %}
     <div class="field"><div class="flabel">1 · Who delivered it? <span class="urdu">مال کس نے دیا؟</span></div>
-      <select class="combo" name="vendor" data-placeholder="Search vendor…">
+      <select class="combo" name="vendor" data-quick="vendor" data-placeholder="Search vendor…">
         <option value="">—</option>
         {% for v in vendors %}<option value="{{ v.pk }}" data-color="{{ v.color }}" data-initials="{{ v.initials }}" data-sub="{{ v.city }}{% if v.contact_person %} · {{ v.contact_person }}{% endif %}" {% if post.vendor == v.pk|stringformat:'d' %}selected{% endif %}>{{ v.name }}</option>{% endfor %}
-      </select>
-      <details class="new-vendor" {% if post.new_vendor %}open{% endif %}><summary>{% ui 'plus' %} New vendor, not in the list <span class="urdu">نیا سپلائر</span></summary>
-        <input class="kin" name="new_vendor" value="{{ post.new_vendor|default:'' }}" placeholder="Vendor / shop name"></details></div>
+      </select></div>
     {% else %}
       {% if job %}
       <input type="hidden" name="order" value="{{ job.pk }}">
@@ -38,7 +36,8 @@
       <div class="mat-tiles">
         {% for t in tiles %}<button type="button" class="mat-tile{% if t.low %} low{% endif %}" data-id="{{ t.id }}" data-kind="{{ t.kind }}" data-name="{{ t.name }}" data-urdu="{{ t.urdu }}" data-unit="{{ t.unit }}" data-stock="{{ t.stock }}" data-rate="{{ t.rate }}" data-icon="{% icon_url t.icon %}">
           {% icon t.icon 40 %}<b>{{ t.name }}</b>{% if t.urdu %}<small class="urdu">{{ t.urdu }}</small>{% endif %}<em>{{ t.stock }} {{ t.unit }} in store</em><i class="mt-check">✓</i></button>
-        {% empty %}<div class="empty slim"><div>No materials set up yet. Ask the office to add them in Store setup.</div></div>{% endfor %}
+        {% endfor %}
+        <button type="button" class="mat-tile qa-tile" data-quick-mat><span class="qa-plus">＋</span><b>New material</b><small class="urdu">نیا مال</small><em>Not in the list? Add it here</em></button>
       </div></div>
     {% if mode == 'issue' %}
     <div class="field"><div class="flabel">Machine (optional) <span class="urdu">مشین</span></div><div class="choices mat-machines">

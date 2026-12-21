@@ -7,8 +7,12 @@
     <div class="field"><div class="flabel">What do you want to do? <span class="urdu">آپ کیا کرنا چاہتے ہیں؟</span></div></div>
     <div class="choices wide">
       {% for a in acts %}<a class="choice" href="{% url 'kiosk_form' a.key o.pk %}"><span>{% icon a.icon 52 %}{{ a.label }}<small class="urdu" style="font-size:14px">{{ a.urdu }}</small></span></a>
-      {% empty %}<div class="empty">{% icon 'done' 80 %}<div>This job is complete.</div></div>{% endfor %}
+      {% empty %}{% if not others %}<div class="empty">{% icon 'done' 80 %}<div>This job is complete.</div></div>{% endif %}{% endfor %}
     </div>
+    {% if others %}<div class="pick-sec"><b>{% if acts %}Other steps{% else %}Any step{% endif %}</b><span class="dim">· work done out of order can still be entered</span><span class="urdu">دیگر مراحل</span></div>
+    <div class="choices wide other-acts">
+      {% for a in others %}<a class="choice" href="{% url 'kiosk_form' a.key o.pk %}"><span>{% icon a.icon 40 %}{{ a.label }}<small class="urdu" style="font-size:13px">{{ a.urdu }}</small></span></a>{% endfor %}
+    </div>{% endif %}
   </div>
 </div>
 {% endblock %}
