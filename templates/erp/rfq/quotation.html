@@ -7,7 +7,7 @@
 <body class="doc-body{% if not e.print_expected_qty %} hide-exp{% endif %}{% if not e.print_final_qty %} hide-fin{% endif %}"{% if auto_print %} data-autoprint="1"{% endif %}>
 <div class="doc-bar no-print">
   <button class="btn primary" onclick="print()">{% ui 'printer' %} {% bi "Print / Save as PDF" %}</button>
-  <a class="btn" href="{% url 'rfq_detail' e.pk %}">{% ui 'arrow-left' %} {% bi "Back to enquiry" %}</a>
+  <a class="btn" href="{% url 'rfq_detail' e.pk %}">{% ui 'arrow-left' %} {% bi "Back to enquiry" %}</a>{% docno "quote" e text="Change quotation no." %}{% include "erp/_messages.html" %}
   <span class="doc-cols">{% bi "Show on print" %}:
     <label><input type="checkbox" data-col="exp" {% if e.print_expected_qty %}checked{% endif %}> {% bi "Expected qty" %}</label>
     <label><input type="checkbox" data-col="fin" {% if e.print_final_qty %}checked{% endif %}> {% bi "Final qty" %}</label></span>

@@ -7,7 +7,7 @@
 <body class="doc-body"{% if auto_print %} data-autoprint="1"{% endif %}>
 <div class="doc-bar no-print">
   {% if just_saved %}<div class="doc-saved">{% icon 'done' 34 %}<div><b>Saved! Challan {{ d.challan_no }} generated</b><span class="urdu">چالان بن گیا – پرنٹ ہو رہا ہے</span></div></div>{% endif %}
-  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print challan</button>
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print challan</button>{% docno "challan" d text="Change challan no." %}{% include "erp/_messages.html" %}
   <a class="btn" href="{% url 'kiosk' %}">{% ui 'layout-dashboard' %} Kiosk home</a>
   {% if 'jobs' in can %}<a class="btn" href="{% url 'order_detail' o.pk %}">Open job {{ o.job_no }}</a>{% endif %}
 </div>

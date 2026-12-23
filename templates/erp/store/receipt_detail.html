@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load erp_extras humanize %}
 {% block title %}{{ r.grn_no }} · Mehran Prints{% endblock %}
-{% block heading %}<a href="{% url 'grn_list' %}" class="dim" style="font-weight:500">{% bi "Deliveries received" %} /</a> {{ r.grn_no }}{% endblock %}
+{% block heading %}<a href="{% url 'grn_list' %}" class="dim" style="font-weight:500">{% bi "Deliveries received" %} /</a> {{ r.grn_no }}{% docno "grn" r %}{% endblock %}
 {% block subheading %}{{ r.vendor.name }} · {{ r.date|date:"j M Y" }}{% if r.vendor_challan %} · their challan {{ r.vendor_challan }}{% endif %}{% if r.received_by %} · received by {{ r.received_by }}{% endif %}{% endblock %}
 {% block content %}
 <div class="acc-actions">

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load erp_extras humanize %}
 {% block title %}{{ inv.number }} · Mehran Prints{% endblock %}
-{% block heading %}<a href="{% url 'invoice_list' %}" class="dim" style="font-weight:500">{% bi "Invoices" %} /</a> {{ inv.number }} {% include "erp/accounts/_state.html" with i=inv %}{% endblock %}
+{% block heading %}<a href="{% url 'invoice_list' %}" class="dim" style="font-weight:500">{% bi "Invoices" %} /</a> {{ inv.number }}{% docno "invoice" inv %} {% include "erp/accounts/_state.html" with i=inv %}{% endblock %}
 {% block subheading %}{{ inv.customer.name }} · {{ inv.date|date:"j M Y" }}{% if inv.due_date and inv.status == 'issued' %} · due {{ inv.due_date|date:"j M Y" }}{% endif %}{% if inv.created_by %} · made by {{ inv.created_by }}{% endif %}{% endblock %}
 {% block content %}
 <div class="acc-actions">

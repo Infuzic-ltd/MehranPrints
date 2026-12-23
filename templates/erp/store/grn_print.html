@@ -7,7 +7,7 @@
 <body class="doc-body">
 <div class="doc-bar no-print">
   {% if saved %}<div class="doc-saved">{% icon 'sparkles' 30 %}<div><b>Delivery saved · {{ r.grn_no }}</b><span>{{ r.lines.all|length }} item{{ r.lines.all|length|pluralize }} from {{ r.vendor.name }} · stock updated</span></div></div>{% endif %}
-  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print GRN</button>
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print GRN</button>{% docno "grn" r text="Change GRN no." %}{% include "erp/_messages.html" %}
   {% if back %}<a class="btn" href="{{ back }}">{% ui 'arrow-left' %} Back</a>{% elif kiosk_mode or request.session.kiosk_mode %}<a class="btn" href="{% url 'kiosk' %}">{% ui 'arrow-left' %} Kiosk home</a>{% endif %}
   {% if 'store' in can or 'vendor_bills' in can %}<a class="btn" href="{% url 'grn_detail' r.pk %}">Open delivery</a>{% endif %}
 </div>

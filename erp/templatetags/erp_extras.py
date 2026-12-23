@@ -119,3 +119,32 @@ def doc_band(pin=False, slim=False):
     from the business profile (Bank & billing setup)."""
     from erp.models_finance import BusinessProfile
     return {"bp": BusinessProfile.get(), "pin": pin, "slim": slim}
+
+
+@register.simple_tag(takes_context=True)
+def docno(context, kind, obj, text=""):
+    """A ✎ button that opens the "change number" dialog (static/erp/js/app.js), shown only to people
+    who may edit that kind of document and only once the document has a number."""
+    from django.middleware.csrf import get_token
+    from django.urls import reverse
+    from erp.numbering import KINDS
+    model_name, field, feature, label = KINDS[kind]
+    me, request = context.get("me"), context.get("request")
+    value = getattr(obj, field, "") or ""
+    if not (me and me.has(feature) and value and request):
+        return ""
+    max_len = type(obj)._meta.get_field(field).max_length
+    return format_html(
+        '<button type="button" class="docno-pen{}" data-docno="{}" data-value="{}" data-label="{}" data-max="{}" '
+        'data-csrf="{}" data-next="{}" title="Change {}">✎{}</button>',
+        " with-text" if text else "", reverse("change_docno", args=[kind, obj.pk]), value, label, max_len,
+        get_token(request), _back_here(request), label.lower(), f" {text}" if text else "")
+
+
+def _back_here(request):
+    """This page's address without the one-time flags (auto-print, "saved!" banner)."""
+    q = request.GET.copy()
+    for k in ("print", "saved", "just_saved", "autoprint"):
+        q.pop(k, None)
+    return request.path + (f"?{q.urlencode()}" if q else "")
+

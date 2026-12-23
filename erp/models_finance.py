@@ -21,9 +21,8 @@ def _sum(qs, field="amount"):
 
 
 def _number(model, field, prefix, width=4):
-    last = model.objects.filter(**{f"{field}__startswith": prefix}).order_by(f"-{field}").first()
-    n = int(getattr(last, field).rsplit("-", 1)[1]) + 1 if last else 1
-    return f"{prefix}{n:0{width}d}"
+    from .numbering import next_number
+    return next_number(model, field, prefix, width)
 
 
 def _ym(d):

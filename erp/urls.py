@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_finance as fin, views_payables as pay, views_pwa, views_reports as rep, views_quick, views_rfq, views_store as store, views_team
+from . import views, views_docno, views_finance as fin, views_payables as pay, views_pwa, views_reports as rep, views_quick, views_rfq, views_store as store, views_team
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -16,6 +16,7 @@ urlpatterns = [
     path("machines/", views.machines, name="machines"),
     path("customers/", views.customers, name="customers"),
     path("j/<str:job_no>/", views.scan, name="scan"),
+    path("number/<str:kind>/<int:pk>/", views_docno.change_docno, name="change_docno"),
     # Enquiries & quotations
     path("rfq/", views_rfq.rfq_list, name="rfq_list"),
     path("rfq/new/", views_rfq.rfq_new, name="rfq_new"),

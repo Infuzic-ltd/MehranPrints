@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load erp_extras humanize %}
 {% block title %}{{ o.job_no }} · Mehran Prints{% endblock %}
-{% block heading %}<a href="{% url 'orders' %}" class="dim" style="font-weight:500">{% bi "Jobs" %} /</a> {{ o.job_no }}{% endblock %}
+{% block heading %}<a href="{% url 'orders' %}" class="dim" style="font-weight:500">{% bi "Jobs" %} /</a> {{ o.job_no }}{% docno "job" o %}{% endblock %}
 {% block subheading %}Opened {{ o.created_at|date:"j M Y" }} · last moved {{ o.stage_changed_at|naturaltime }}{% endblock %}
 {% block content %}
 <section class="card hero">

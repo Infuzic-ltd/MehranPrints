@@ -1242,3 +1242,16 @@ tr.off td { opacity: .5; }
 .md-errbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .md-stage[hidden], .md-devices[hidden] { display: none !important; }
 .md-top .md-x { margin-left: auto; }
+
+/* ---------- change a document number ---------- */
+.docno-pen { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; margin-left: 4px; vertical-align: middle;
+  border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--muted, #94a1bb); font: 600 14px/1 inherit; cursor: pointer; }
+.docno-pen:hover { color: var(--text); border-color: var(--blue); background: rgba(47, 140, 255, .12); }
+.docno-pen.with-text { height: auto; padding: 10px 14px; font-size: 14px; color: #e9eef8; }
+.docno-dlg { width: min(460px, 94vw); padding: 24px; border: 1px solid var(--line-2); border-radius: 22px; background: #0e1626; color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
+.docno-dlg::backdrop { background: rgba(3, 6, 14, .75); backdrop-filter: blur(4px); }
+.docno-dlg h2 { margin: 0 0 6px; font-size: 20px; }
+.docno-dlg p { font-size: 13.5px; margin: 0 0 14px; }
+.docno-dlg .docno-in { width: 100%; font-size: 22px; font-weight: 700; letter-spacing: .03em; }
+.docno-err { color: var(--red, #ff6b6b); margin-top: 10px !important; }
+.docno-act { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }

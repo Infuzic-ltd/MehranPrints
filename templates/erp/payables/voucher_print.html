@@ -7,7 +7,7 @@
 <body class="doc-body">
 <div class="doc-bar no-print">
   {% if saved %}<div class="doc-saved">{% icon 'sparkles' 30 %}<div><b>Payment saved · {{ pay.payment_no }}</b><span>{{ pay.amount|rs }} to {{ pay.vendor.name }} from {{ pay.account }}</span></div></div>{% endif %}
-  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print voucher</button>
+  <button class="btn primary" onclick="print()">{% ui 'printer' %} Print voucher</button>{% docno "vpay" pay text="Change voucher no." %}{% include "erp/_messages.html" %}
   {% if back %}<a class="btn" href="{{ back }}">{% ui 'arrow-left' %} Back</a>{% endif %}
   {% if pay.bill %}<a class="btn" href="{% url 'bill_detail' pay.bill.pk %}">Bill {{ pay.bill.bill_no }}</a>{% endif %}
   <a class="btn" href="{% url 'vendor_ledger' pay.vendor.pk %}">Vendor ledger</a>

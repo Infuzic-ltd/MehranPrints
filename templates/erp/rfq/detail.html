@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load erp_extras humanize %}
 {% block title %}{{ e.rfq_no }} · Mehran Prints{% endblock %}
-{% block heading %}<a href="{% url 'rfq_list' %}" class="dim" style="font-weight:500">{% bi "Enquiries" %} /</a> {{ e.rfq_no }}{% if e.quote_no %} <span class="dim" style="font-weight:500">· {{ e.quote_no }}</span>{% endif %}{% endblock %}
+{% block heading %}<a href="{% url 'rfq_list' %}" class="dim" style="font-weight:500">{% bi "Enquiries" %} /</a> {{ e.rfq_no }}{% docno "rfq" e %}{% if e.quote_no %} <span class="dim" style="font-weight:500">· {{ e.quote_no }}</span>{% docno "quote" e %}{% endif %}{% endblock %}
 {% block subheading %}{{ e.customer.name }} · received {{ e.created_at|naturaltime }} via {{ e.get_channel_display }}{% if e.created_by %} · logged by {{ e.created_by }}{% endif %}{% endblock %}
 {% block content %}
 <div class="rfq-flow">

@@ -10,6 +10,8 @@ from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
 
+from .numbering import next_number
+
 # --------------------------------------------------------------------------
 # Workflow definition (single source of truth for stages)
 # --------------------------------------------------------------------------
@@ -225,10 +227,7 @@ class Order(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.job_no:
-            prefix = timezone.localdate().strftime("MP-%y%m-")
-            last = Order.objects.filter(job_no__startswith=prefix).order_by("-job_no").first()
-            n = int(last.job_no.rsplit("-", 1)[1]) + 1 if last else 1
-            self.job_no = f"{prefix}{n:03d}"
+            self.job_no = next_number(Order, "job_no", timezone.localdate().strftime("MP-%y%m-"), 3)
         super().save(*args, **kwargs)
 
     # ---- stage helpers -------------------------------------------------
@@ -516,9 +515,7 @@ class Delivery(models.Model):
     def save(self, *args, **kwargs):
         if not self.challan_no:
             prefix = ("SC-" if self.kind == "sample" else "DC-") + timezone.localtime(self.created_at).strftime("%y%m-")
-            last = Delivery.objects.filter(challan_no__startswith=prefix).order_by("-challan_no").first()
-            n = int(last.challan_no.rsplit("-", 1)[1]) + 1 if last else 1
-            self.challan_no = f"{prefix}{n:04d}"
+            self.challan_no = next_number(Delivery, "challan_no", prefix, 4)
         super().save(*args, **kwargs)
 
 
@@ -526,9 +523,7 @@ class Delivery(models.Model):
 # Enquiries (RFQ) → Quotations → Jobs
 # --------------------------------------------------------------------------
 def _next_no(model, field, prefix):
-    last = model.objects.filter(**{f"{field}__startswith": prefix}).order_by(f"-{field}").first()
-    n = int(getattr(last, field).rsplit("-", 1)[1]) + 1 if last else 1
-    return f"{prefix}{n:03d}"
+    return next_number(model, field, prefix, 3)
 
 
 class Enquiry(models.Model):
@@ -561,6 +556,8 @@ class Enquiry(models.Model):
     class Meta:
         ordering = ["-created_at"]
         verbose_name_plural = "enquiries"
+        constraints = [models.UniqueConstraint(fields=["quote_no"], condition=~models.Q(quote_no=""),
+                                               name="unique_quote_no")]
 
     def __str__(self):
         return f"{self.rfq_no} · {self.customer}"
@@ -638,6 +635,24 @@ class EnquiryItem(models.Model):
     @property
     def color_names(self):
         return ", ".join(c[0] for c in self.body_colors if len(c) == 2)
+
+
+class DocNoChange(models.Model):
+    """Every time someone edits a document number. Old numbers stay reserved for that document,
+    so printed copies (job-card QR codes, challans) still lead to it."""
+    kind = models.CharField(max_length=10)
+    obj_id = models.PositiveIntegerField()
+    old = models.CharField(max_length=30, db_index=True)
+    new = models.CharField(max_length=30)
+    member = models.ForeignKey(TeamMember, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-at"]
+        verbose_name = "document number change"
+
+    def __str__(self):
+        return f"{self.kind}: {self.old} → {self.new}"
 
 
 # Accounts & billing live in their own module; importing here registers the models.

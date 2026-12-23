@@ -151,3 +151,4 @@ class VendorPaymentAdmin(admin.ModelAdmin):
     list_display = ("payment_no", "vendor", "bill", "date", "amount", "method", "account")
     list_filter = ("method", "account")
     search_fields = ("payment_no", "vendor__name", "reference")
+admin.site.register(m.DocNoChange)

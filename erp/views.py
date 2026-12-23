@@ -234,7 +234,10 @@ def customers(request):
 
 @require(kiosk=True)
 def scan(request, job_no):
-    o = get_object_or_404(Order, job_no=job_no)
+    o = Order.objects.filter(job_no__iexact=job_no).first()
+    if o is None:  # a job card printed before the job number was changed
+        from .numbering import find_by_old
+        o = get_object_or_404(Order, pk=find_by_old("job", job_no) or 0)
     return redirect("kiosk_job", pk=o.pk)
 
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load erp_extras humanize %}
 {% block title %}{{ bill.bill_no }} · Mehran Prints{% endblock %}
-{% block heading %}<a href="{% url 'bill_list' %}" class="dim" style="font-weight:500">{% bi "Vendor bills" %} /</a> {{ bill.bill_no }} {% include "erp/accounts/_state.html" with i=bill %}{% endblock %}
+{% block heading %}<a href="{% url 'bill_list' %}" class="dim" style="font-weight:500">{% bi "Vendor bills" %} /</a> {{ bill.bill_no }}{% docno "bill" bill %} {% include "erp/accounts/_state.html" with i=bill %}{% endblock %}
 {% block subheading %}{{ bill.vendor.name }}{% if bill.vendor_bill_no %} · their bill {{ bill.vendor_bill_no }}{% endif %} · {{ bill.date|date:"j M Y" }}{% if bill.due_date and bill.status == 'open' %} · pay by {{ bill.due_date|date:"j M Y" }}{% endif %}{% if bill.entered_by %} · entered by {{ bill.entered_by }}{% endif %}{% endblock %}
 {% block content %}
 <div class="acc-actions">

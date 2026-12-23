@@ -766,6 +766,40 @@
     if (!n) add();
   }
 
+  // ------------------------------------------------------------ change a document number (✎ beside quotation, invoice, challan … numbers)
+  document.addEventListener("click", (ev) => {
+    const pen = ev.target.closest(".docno-pen"); if (!pen) return;
+    ev.preventDefault();
+    const d = pen.dataset;
+    const dlg = el("dialog", "docno-dlg", `
+      <form method="post">
+        <h2></h2>
+        <p class="dim">Type the new number. It must be unique – the app checks before saving.
+          The old number stays reserved for this document (old job-card QR codes still open the job).</p>
+        <input type="hidden" name="csrfmiddlewaretoken"><input type="hidden" name="next">
+        <input class="kin docno-in" name="value" required autocomplete="off" spellcheck="false">
+        <p class="docno-err" hidden></p>
+        <div class="docno-act"><button type="button" class="btn docno-x">Cancel</button><button class="btn primary">✓ Save number</button></div>
+      </form>`);
+    const f = $("form", dlg), inp = $(".docno-in", dlg), err = $(".docno-err", dlg);
+    f.action = d.docno; $("h2", dlg).textContent = "Change " + d.label.toLowerCase();
+    f.csrfmiddlewaretoken.value = d.csrf; f.next.value = d.next;
+    inp.value = d.value; inp.maxLength = +d.max || 20;
+    const ok = /^[A-Za-z0-9][A-Za-z0-9\/\-_.# ]*$/;
+    f.addEventListener("submit", (e) => {
+      const v = inp.value.trim();
+      let m = "";
+      if (!v) m = "The number can't be empty.";
+      else if (!ok.test(v)) m = "Use letters, digits, spaces and - / _ . # only, starting with a letter or digit.";
+      else if (v === d.value) m = "That's the current number – type a different one, or Cancel.";
+      if (m) { e.preventDefault(); err.textContent = m; err.hidden = false; inp.focus(); }
+    });
+    inp.addEventListener("input", () => { err.hidden = true; });
+    $(".docno-x", dlg).addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => dlg.remove());
+    document.body.appendChild(dlg); dlg.showModal(); inp.select();
+  });
+
   // ------------------------------------------------------------ quotation: live totals
   const priceForm = $("#priceForm");
   if (priceForm) {

@@ -8,7 +8,7 @@
 <div class="doc-bar no-print">
   {% if saved %}<div class="doc-saved">{% icon 'sparkles' 30 %}<div><b>Invoice {{ inv.number }} issued</b><span>{{ inv.customer.name }} · {{ inv.total|rs }}</span></div></div>{% endif %}
   <button class="btn primary" onclick="print()">{% ui 'printer' %} Print / Save as PDF</button>
-  <a class="btn" href="{% url 'invoice_detail' inv.pk %}">{% ui 'arrow-left' %} Back to invoice</a>
+  <a class="btn" href="{% url 'invoice_detail' inv.pk %}">{% ui 'arrow-left' %} Back to invoice</a>{% docno "invoice" inv text="Change invoice no." %}{% include "erp/_messages.html" %}
 </div>
 <div class="a4 invoice has-band">
   {% if inv.status == 'draft' %}<div class="stamp draft">DRAFT</div>{% elif inv.status == 'void' %}<div class="stamp void">VOID</div>{% elif inv.state == 'paid' %}<div class="stamp paid">PAID</div>{% endif %}
