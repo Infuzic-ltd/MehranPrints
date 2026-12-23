@@ -116,7 +116,7 @@ The live site runs on Vercel, keeps its data in a Neon Postgres database, and st
 |---|---|
 | `DATABASE_URL` | Neon **pooled** connection string (`postgresql://…-pooler…/neondb?sslmode=require`) |
 | `DJANGO_SECRET_KEY` | a long random string. **Never change it once live**: it also encrypts the PINs admins can reveal |
-| `CLOUDINARY_URL` | from the Cloudinary dashboard: `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
+| `CLOUDINARY_URL` | from the Cloudinary dashboard ("API environment variable"): only the part starting `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`, no `CLOUDINARY_URL=` and no `<placeholders>`. If it is wrong, saving a photo shows a "photo couldn't be uploaded" page that says what to fix, and nothing is half-saved. |
 | `DJANGO_ALLOWED_HOSTS` | optional, e.g. `mehran-prints.vercel.app,erp.yourdomain.com` (default: any) |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | only for a custom domain, e.g. `https://erp.yourdomain.com` (`*.vercel.app` is already trusted) |
 

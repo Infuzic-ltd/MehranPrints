@@ -9,6 +9,7 @@ import secrets
 import urllib.request
 
 import cloudinary
+import cloudinary.exceptions
 import cloudinary.uploader
 import cloudinary.utils
 from django.conf import settings
@@ -20,11 +21,19 @@ from django.utils.text import get_valid_filename
 RAW = "raw/"  # prefix for non-image files (Cloudinary keeps them as "raw" resources)
 
 
+class PhotoStorageNotSetUp(Exception):
+    """Photo uploads can't work until CLOUDINARY_URL is fixed on the server."""
+
+
 @deconstructible
 class CloudinaryStorage(Storage):
     def __init__(self, folder=None):
         self.folder = (folder or getattr(settings, "CLOUDINARY_FOLDER", "mehran-prints")).strip("/")
-        cloudinary.config(secure=True)  # reads CLOUDINARY_URL from the environment
+        self.problem = getattr(settings, "CLOUDINARY_PROBLEM", "") or (
+            "" if os.environ.get("CLOUDINARY_URL") else
+            "CLOUDINARY_URL is not set on the server. Add it in Vercel → Settings → Environment Variables, then redeploy.")
+        if not self.problem:
+            cloudinary.config(secure=True)  # reads CLOUDINARY_URL from the environment
 
     # every upload gets a fresh random suffix, so names never collide and no lookup is needed
     def get_available_name(self, name, max_length=None):
@@ -48,6 +57,18 @@ class CloudinaryStorage(Storage):
         return public_id, ext.lstrip("."), "image"
 
     def _save(self, name, content):
+        if self.problem:
+            raise PhotoStorageNotSetUp(self.problem)
+        try:
+            return self._upload(name, content)
+        except cloudinary.exceptions.AuthorizationRequired as e:
+            raise PhotoStorageNotSetUp(
+                "Cloudinary refused the API key / secret in CLOUDINARY_URL (" + type(e).__name__ + "). Copy the "
+                "'API environment variable' again from the Cloudinary dashboard into Vercel, then redeploy.") from e
+        except cloudinary.exceptions.Error as e:
+            raise PhotoStorageNotSetUp(f"Cloudinary refused the upload ({type(e).__name__}). Try again in a minute.") from e
+
+    def _upload(self, name, content):
         content.seek(0)
         public_id, ext = os.path.splitext(name)
         is_image = (getattr(content, "content_type", "") or "").startswith("image/") or ext.lower() in (
@@ -59,14 +80,14 @@ class CloudinaryStorage(Storage):
         return RAW + res["public_id"]
 
     def url(self, name):
-        if not name:
+        if not name or self.problem:
             return ""
         public_id, ext, kind = self._split(name)
         url, _ = cloudinary.utils.cloudinary_url(public_id, resource_type=kind, format=ext or None, secure=True)
         return url
 
     def delete(self, name):
-        if name:
+        if name and not self.problem:
             public_id, _, kind = self._split(name)
             cloudinary.uploader.destroy(public_id, resource_type=kind, invalidate=True)
 

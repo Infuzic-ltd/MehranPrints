@@ -1,0 +1,9 @@
+{% load erp_extras %}<div class="done-wrap"><div>
+  {% icon 'warning' 110 %}
+  <h1 style="font-size:28px">The photo couldn't be uploaded</h1>
+  <div class="urdu" style="color:var(--amber)">تصویر اپ لوڈ نہیں ہو سکی – کچھ محفوظ نہیں ہوا</div>
+  <p><b>Nothing was saved.</b> Go back and save it again without the photo, then add the photo later.</p>
+  <p class="dim" style="max-width:640px;margin:10px auto 0;font-size:13px">For the admin: photo storage isn't set up correctly on the server. {{ problem }}</p>
+  <div style="display:flex;gap:12px;justify-content:center;margin-top:16px">
+    <a class="k-back big" href="javascript:history.back()">{% ui 'arrow-left' %} {% bi "Go back" %}</a></div>
+</div></div>

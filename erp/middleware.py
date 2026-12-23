@@ -25,3 +25,25 @@ class IdleTimeoutMiddleware:
                 return redirect("kiosk_sleep" if kiosk else "login")
             request.session["last_seen"] = now
         return self.get_response(request)
+
+
+class UploadProblemMiddleware:
+    """A photo upload that can't work (photo storage misconfigured on the server) shows a clear page instead of
+    "Server Error (500)". ATOMIC_REQUESTS has already undone the half-finished save."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        from django.shortcuts import render
+
+        from .storage import PhotoStorageNotSetUp
+        if isinstance(exception, PhotoStorageNotSetUp):
+            import logging
+            logging.getLogger("erp").error("Photo upload refused: %s", exception)
+            kiosk = request.path.startswith("/kiosk/")
+            return render(request, "erp/upload_problem.html", {"problem": str(exception), "kiosk": kiosk}, status=503)
+        return None

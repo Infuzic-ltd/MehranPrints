@@ -4,6 +4,7 @@ Development: SQLite and local media, nothing to set.
 Live (Vercel): set DATABASE_URL (Neon), DJANGO_SECRET_KEY and CLOUDINARY_URL. See README "Going live".
 """
 import os
+import re
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -51,6 +52,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "erp.middleware.IdleTimeoutMiddleware",
+    "erp.middleware.UploadProblemMiddleware",
 ]
 
 ROOT_URLCONF = "mehran.urls"
@@ -87,6 +89,9 @@ else:
         }
     }
 
+# A request that fails half-way saves nothing (e.g. an enquiry without its designs when a photo upload fails).
+DATABASES["default"]["ATOMIC_REQUESTS"] = True
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -104,8 +109,22 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # Uploaded photos (artwork, slips, bills, bank QR): Cloudinary when CLOUDINARY_URL is set, else the media folder.
+# Forgive the usual paste mistakes (the whole "CLOUDINARY_URL=..." line, quotes, spaces) before the cloudinary
+# library reads it – a bad value there makes every photo upload crash.
+_cu = os.environ.get("CLOUDINARY_URL", "").strip().strip("'\"").strip()
+if _cu.upper().startswith("CLOUDINARY_URL="):
+    _cu = _cu.split("=", 1)[1].strip().strip("'\"").strip()
+CLOUDINARY_PROBLEM = ""
+if _cu and not (re.fullmatch(r"cloudinary://[^:@\s/]+:[^@\s]+@[\w-]+", _cu) and "<" not in _cu):
+    CLOUDINARY_PROBLEM = ("CLOUDINARY_URL is not in the form cloudinary://API_KEY:API_SECRET@CLOUD_NAME. "
+                          "Copy the 'API environment variable' from the Cloudinary dashboard (without the "
+                          "'CLOUDINARY_URL=' part or any <placeholders>), save it in Vercel → Settings → "
+                          "Environment Variables, then redeploy.")
+    os.environ.pop("CLOUDINARY_URL", None)  # keeps the cloudinary library from crashing on import
+elif _cu:
+    os.environ["CLOUDINARY_URL"] = _cu
 STORAGES = {
-    "default": {"BACKEND": "erp.storage.CloudinaryStorage" if os.environ.get("CLOUDINARY_URL")
+    "default": {"BACKEND": "erp.storage.CloudinaryStorage" if (_cu or ON_VERCEL)
                 else "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
