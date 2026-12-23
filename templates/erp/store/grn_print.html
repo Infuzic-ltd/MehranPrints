@@ -13,7 +13,7 @@
 </div>
 <div class="a4 receipt">
   {% for copy in "Store copy,Accounts copy"|split %}
-  <section class="rcpt">
+  <section class="rcpt has-band">
     <header class="doc-h">
       <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}</div></div>
       <div class="doc-title"><h1>Goods received note</h1><span class="urdu doc-ur">مال وصولی کی رسید</span><span class="copy">{{ copy }}</span></div>
@@ -33,6 +33,7 @@
     </table>
     {% if r.notes %}<p class="dim" style="margin:6px 0 0">{{ r.notes }}</p>{% endif %}
     <div class="doc-sign"><div><span></span>Delivered by (vendor) · دینے والا</div><div><span></span>Received by · وصول کنندہ{% if r.received_by %}<br><b>{{ r.received_by }}</b>{% endif %}</div><div><span></span>Checked by · چیک کیا</div></div>
+    {% doc_band slim=True %}
   </section>
   {% if forloop.first %}<div class="cut">✂ ·····························································</div>{% endif %}
   {% endfor %}

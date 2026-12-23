@@ -111,3 +111,11 @@ def ur(text, cls=""):
     from erp.urdu import urdu
     u = urdu(text)
     return format_html('<span class="urdu ur-sub {}">{}</span>', cls, u) if u else ""
+
+
+@register.inclusion_tag("erp/_doc_band.html")
+def doc_band(pin=False, slim=False):
+    """The blue footer band on printed documents: factory address, contact / WhatsApp and email
+    from the business profile (Bank & billing setup)."""
+    from erp.models_finance import BusinessProfile
+    return {"bp": BusinessProfile.get(), "pin": pin, "slim": slim}

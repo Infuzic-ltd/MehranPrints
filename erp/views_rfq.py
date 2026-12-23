@@ -10,6 +10,7 @@ from django.utils import timezone
 from .access import require
 from .helpers import parse_colors, resolve_customer, to_date, to_int, to_money
 from .models import BODY_COLORS, Customer, Enquiry, EnquiryItem, Event, Order, ProductType, Technique
+from .models_finance import BusinessProfile
 
 POSITIONS = ["Front", "Back", "Front + Back", "Left chest", "Sleeve", "All over", "Leg", "Border"]
 
@@ -141,4 +142,5 @@ def quotation(request, pk):
     e = get_object_or_404(Enquiry.objects.select_related("customer", "quoted_by"), pk=pk)
     return render(request, "erp/rfq/quotation.html", {
         "e": e, "items": e.items.select_related("product_type", "technique"), "auto_print": request.GET.get("print") == "1",
+        "bp_note": BusinessProfile.get().quotation_note,
     })

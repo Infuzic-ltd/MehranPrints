@@ -648,14 +648,15 @@ def billing_setup(request):
     profile = BusinessProfile.get()
     if request.method == "POST":
         p = request.POST
-        for f in ("name", "tagline", "address", "city", "phone", "email", "ntn", "strn", "invoice_footer"):
-            setattr(profile, f, p.get(f, "").strip()[:200])
+        for f in ("name", "tagline", "address", "city", "phone", "email", "ntn", "strn", "invoice_footer",
+                  "quotation_note"):
+            setattr(profile, f, p.get(f, "").strip()[:BusinessProfile._meta.get_field(f).max_length])
         profile.name = profile.name or "Mehran Prints"
         profile.invoice_terms = p.get("invoice_terms", "").strip()
         profile.default_tax_rate = min(to_money(p.get("default_tax_rate")), Decimal("100"))
         profile.payment_days = min(to_int(p.get("payment_days"), 30), 365)
         profile.save()
-        messages.success(request, "Business details saved. They print on every invoice.")
+        messages.success(request, "Business profile saved. It prints on every document.")
         return redirect("billing_setup")
     accounts = MoneyAccount.objects.all()
     return render(request, "erp/accounts/setup.html", {

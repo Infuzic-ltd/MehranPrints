@@ -98,3 +98,19 @@
 .doc-ur { display: block; font-size: 15px; color: #0b3d91; line-height: 1.6; }
 .doc-sign div { font-size: 10.5px; }
 .rpt-print h1 { font-size: 20px; color: #0b3d91; margin: 0; }
+
+/* ---------- footer band on every printed document (from the business profile) ---------- */
+.doc-band { display: flex; justify-content: space-between; align-items: center; gap: 10mm; background: #16336a; color: #fff;
+  font-size: 10.5px; line-height: 1.55; padding: 5.5mm 14mm; margin: 14px -14mm 0; }
+.doc-band > div:first-child { max-width: 100mm; }
+.doc-band a { color: #fff; text-decoration: underline; }
+.doc-band.pin { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
+.doc-band.slim { padding: 3mm 14mm; font-size: 9.5px; line-height: 1.5; margin-top: auto; }
+.a4.has-band { padding-bottom: 26mm; }
+.rcpt.has-band, .challan.has-band { display: flex; flex-direction: column; }
+.rcpt.has-band > .doc-sign, .challan.has-band > .doc-sign { margin-bottom: 10px; }
+.doc-note { margin: 18px 0 0; font-size: 13px; color: #111; }
+@media print {
+  .doc-band { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .a4.has-band { min-height: 295mm; }
+}

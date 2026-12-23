@@ -13,7 +13,7 @@
 </div>
 <div class="a4">
 {% for copy in copies %}
-<section class="challan">
+<section class="challan has-band">
   <header class="doc-h">
     <img src="{% static 'erp/img/logo-full.png' %}" alt="Mehran Prints">
     <div class="doc-title"><h1>{% if d.kind == 'sample' %}Sample{% else %}Delivery{% endif %} Challan</h1><span class="copy">{{ copy }}</span></div>
@@ -45,6 +45,7 @@
     <div><span></span>Driver / carrier</div>
     <div><span></span>Received by (name, sign & stamp)</div>
   </div>
+  {% doc_band slim=True %}
 </section>
 {% if not forloop.last %}<div class="cut">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>{% endif %}
 {% endfor %}

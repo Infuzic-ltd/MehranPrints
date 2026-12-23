@@ -10,7 +10,7 @@
   <button class="btn primary" onclick="print()">{% ui 'printer' %} Print / Save as PDF</button>
   <a class="btn" href="{% url 'invoice_detail' inv.pk %}">{% ui 'arrow-left' %} Back to invoice</a>
 </div>
-<div class="a4 invoice">
+<div class="a4 invoice has-band">
   {% if inv.status == 'draft' %}<div class="stamp draft">DRAFT</div>{% elif inv.status == 'void' %}<div class="stamp void">VOID</div>{% elif inv.state == 'paid' %}<div class="stamp paid">PAID</div>{% endif %}
   <header class="doc-h">
     <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}">
@@ -66,6 +66,7 @@
     <div class="doc-sign" style="grid-template-columns:1fr;margin-top:40px"><div><span></span>For {{ profile.name }}{% if inv.created_by %} – <b>{{ inv.created_by }}</b>{% endif %}</div></div>
   </div>
   {% if profile.invoice_footer %}<div class="doc-footer">{{ profile.invoice_footer }}</div>{% endif %}
+  {% doc_band pin=True %}
 </div>
 <script src="{% static 'erp/js/app.js' %}"></script>
 </body></html>

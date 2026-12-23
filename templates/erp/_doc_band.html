@@ -1,0 +1,4 @@
+<footer class="doc-band{% if pin %} pin{% endif %}{% if slim %} slim{% endif %}">
+  <div>{% if bp.full_address %}Factory Address: {{ bp.full_address }}{% endif %}</div>
+  <div class="r">{% if bp.phone %}Contact / WhatsApp: {% if bp.whatsapp_link %}<a href="{{ bp.whatsapp_link }}">{{ bp.phone }}</a>{% else %}{{ bp.phone }}{% endif %}{% endif %}{% if bp.phone and bp.email %}<br>{% endif %}{% if bp.email %}Email: <a href="mailto:{{ bp.email }}">{{ bp.email }}</a>{% endif %}</div>
+</footer>

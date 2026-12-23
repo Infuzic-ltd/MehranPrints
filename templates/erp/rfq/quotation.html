@@ -12,7 +12,7 @@
     <label><input type="checkbox" data-col="exp" {% if e.print_expected_qty %}checked{% endif %}> {% bi "Expected qty" %}</label>
     <label><input type="checkbox" data-col="fin" {% if e.print_final_qty %}checked{% endif %}> {% bi "Final qty" %}</label></span>
 </div>
-<div class="a4">
+<div class="a4 has-band">
   <header class="doc-h">
     <img src="{% static 'erp/img/logo-full.png' %}" alt="Mehran Prints">
     <div class="doc-title"><h1>Quotation</h1><span class="copy">{% if e.quote_no %}{{ e.quote_no }}{% else %}Draft{% endif %}</span></div>
@@ -55,6 +55,8 @@
 {{ e.terms }}</p></div>
     <div class="doc-sign" style="grid-template-columns:1fr;margin-top:40px"><div><span></span>For Mehran Prints{% if e.quoted_by %} – <b>{{ e.quoted_by }}</b>{% endif %}</div></div>
   </div>
+  {% if bp_note %}<p class="doc-note">Note: {{ bp_note }}</p>{% endif %}
+  {% doc_band pin=True %}
 </div>
 <script>document.querySelectorAll(".doc-cols input").forEach(function (c) {
   c.addEventListener("change", function () { document.body.classList.toggle("hide-" + c.dataset.col, !c.checked); });

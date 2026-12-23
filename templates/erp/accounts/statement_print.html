@@ -9,7 +9,7 @@
   <button class="btn primary" onclick="print()">{% ui 'printer' %} Print / Save as PDF</button>
   <a class="btn" href="{% url 'customer_ledger' c.pk %}">{% ui 'arrow-left' %} Back to ledger</a>
 </div>
-<div class="a4">
+<div class="a4 has-band">
   <header class="doc-h">
     <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}{% if profile.phone %}<span>{{ profile.phone }}</span>{% endif %}</div></div>
     <div class="doc-title"><h1>Statement of account</h1><span class="copy">{% if start %}{{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}{% else %}All transactions{% endif %}</span></div>
@@ -31,6 +31,7 @@
   {% if bank and closing > 0 %}<div class="doc-bank"><div><h4>Please pay to</h4><dl><dt>Bank</dt><dd>{{ bank.bank_name }}</dd><dt>Account title</dt><dd>{{ bank.account_title }}</dd>{% if bank.iban %}<dt>IBAN</dt><dd class="mono">{{ bank.iban }}</dd>{% elif bank.account_number %}<dt>Account no.</dt><dd>{{ bank.account_number }}</dd>{% endif %}</dl></div>
     {% if bank.qr_image %}<div class="doc-qr"><img src="{{ bank.qr_image.url }}" alt=""><small>Scan to pay</small></div>{% elif bank.auto_qr %}<div class="doc-qr">{% qr_svg bank.qr_text 3 %}<small>Bank details</small></div>{% endif %}</div>{% endif %}
   {% if profile.invoice_footer %}<div class="doc-footer">{{ profile.invoice_footer }}</div>{% endif %}
+  {% doc_band pin=True %}
 </div>
 <script src="{% static 'erp/js/app.js' %}"></script>
 </body></html>

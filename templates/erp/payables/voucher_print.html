@@ -14,7 +14,7 @@
 </div>
 <div class="a4 receipt">
   {% for copy in "Vendor copy,Office copy"|split %}
-  <section class="rcpt">
+  <section class="rcpt has-band">
     <header class="doc-h">
       <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}{% if profile.phone %}<span>{{ profile.phone }}</span>{% endif %}</div></div>
       <div class="doc-title"><h1>Payment voucher</h1><span class="urdu doc-ur">ادائیگی واؤچر</span><span class="copy">{{ copy }}</span></div>
@@ -33,6 +33,7 @@
       <p class="dim">We owe {{ pay.vendor.name }} after this payment: <b>{{ after|rs }}</b>{% if after < 0 %} (advance with them){% endif %}</p>
     </div>
     <div class="doc-sign"><div><span></span>Received by (vendor) · وصول کنندہ</div><div><span></span>Paid by · ادا کنندہ{% if pay.member %}<br><b>{{ pay.member }}</b>{% endif %}</div><div><span></span>Approved by · منظور کنندہ</div></div>
+    {% doc_band slim=True %}
   </section>
   {% if forloop.first %}<div class="cut">✂ ·····························································</div>{% endif %}
   {% endfor %}

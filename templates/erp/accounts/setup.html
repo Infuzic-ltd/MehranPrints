@@ -33,13 +33,14 @@
     </section>
   </div>
   <form class="card sticky-card" method="post">{% csrf_token %}
-    <div class="card-h">{% icon 'production' 26 %}<h3>{% bi "Business details on invoices" %}</h3></div>
+    <div class="card-h">{% icon 'production' 26 %}<h3>{% bi "Business profile" %}</h3></div>
+    <p class="dim" style="margin:-4px 0 12px;font-size:13px">Printed on every document: the address, contact and email go in the blue footer band.</p>
     <div class="field"><label>{% bi "Business name" %}</label><input class="kin" name="name" value="{{ profile.name }}"></div>
     <div class="field"><label>{% bi "Tagline" %}</label><input class="kin" name="tagline" value="{{ profile.tagline }}"></div>
-    <div class="field"><label>{% bi "Address" %}</label><input class="kin" name="address" value="{{ profile.address }}" placeholder="Plot, area"></div>
+    <div class="field"><label>{% bi "Address" %}</label><input class="kin" name="address" value="{{ profile.address }}" placeholder="Plot, street, area" maxlength="200"></div>
     <div class="grid g-1-1" style="gap:10px">
       <div class="field"><label>{% bi "City" %}</label><input class="kin" name="city" value="{{ profile.city }}"></div>
-      <div class="field"><label>{% bi "Phone" %}</label><input class="kin" name="phone" value="{{ profile.phone }}"></div></div>
+      <div class="field"><label>{% bi "Contact / WhatsApp" %}</label><input class="kin" name="phone" value="{{ profile.phone }}" inputmode="tel" maxlength="40"></div></div>
     <div class="field"><label>{% bi "Email" %}</label><input class="kin" name="email" value="{{ profile.email }}"></div>
     <div class="grid g-1-1" style="gap:10px">
       <div class="field"><label>NTN</label><input class="kin" name="ntn" value="{{ profile.ntn }}"></div>
@@ -49,6 +50,7 @@
       <div class="field"><label>{% bi "Payment due in (days)" %}</label><input class="kin" name="payment_days" inputmode="numeric" value="{{ profile.payment_days }}"></div></div>
     <div class="field"><label>{% bi "Default invoice terms" %}</label><textarea class="kin" name="invoice_terms" rows="3">{{ profile.invoice_terms }}</textarea></div>
     <div class="field"><label>{% bi "Footer line" %}</label><input class="kin" name="invoice_footer" value="{{ profile.invoice_footer }}"></div>
+    <div class="field"><label>{% bi "Note on quotations" %}</label><input class="kin" name="quotation_note" value="{{ profile.quotation_note }}" maxlength="200" placeholder="e.g. Please send the PO at …"></div>
     <button class="k-submit" type="submit">{% icon 'approved' 30 %} {% bi "Save business details" %}</button>
   </form>
 </div>

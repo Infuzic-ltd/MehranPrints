@@ -30,14 +30,17 @@ def _ym(d):
     return d.strftime("%y%m-")
 
 
+FACTORY_ADDRESS = "1D3, ST9, Sector 16B, Federal B Area, Block 22, North Karachi Industrial Area"
+
+
 class BusinessProfile(models.Model):
     """One row: what is printed at the top and bottom of invoices."""
     name = models.CharField(max_length=120, default="Mehran Prints")
     tagline = models.CharField(max_length=120, default="All kind of fabric printing", blank=True)
-    address = models.CharField(max_length=200, blank=True)
+    address = models.CharField(max_length=200, blank=True, default=FACTORY_ADDRESS)
     city = models.CharField(max_length=60, blank=True, default="Karachi")
-    phone = models.CharField(max_length=40, blank=True)
-    email = models.CharField(max_length=120, blank=True)
+    phone = models.CharField("Contact / WhatsApp", max_length=40, blank=True, default="+92 312 2211828")
+    email = models.CharField(max_length=120, blank=True, default="prints.mehran@gmail.com")
     ntn = models.CharField("NTN", max_length=30, blank=True)
     strn = models.CharField("Sales tax reg. no. (STRN)", max_length=30, blank=True)
     default_tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=ZERO)
@@ -45,6 +48,24 @@ class BusinessProfile(models.Model):
     invoice_terms = models.TextField(blank=True, default="Payment due within 30 days of invoice date.\n"
                                                          "Please quote the invoice number with your payment.")
     invoice_footer = models.CharField(max_length=200, blank=True, default="Thank you for your business!")
+    quotation_note = models.CharField(max_length=200, blank=True, default="Please send the PO at prints.mehran@gmail.com",
+                                      help_text="Printed as a note at the bottom of every quotation")
+
+    @property
+    def full_address(self):
+        """Address for the footer band: adds the city and country when the address doesn't already say them."""
+        parts = [self.address.strip().rstrip(".,")]
+        for extra in (self.city, "Pakistan"):
+            if extra and extra.lower() not in parts[0].lower():
+                parts.append(extra)
+        return ", ".join(x for x in parts if x) + "." if parts[0] else ""
+
+    @property
+    def whatsapp_link(self):
+        digits = "".join(ch for ch in self.phone if ch.isdigit())
+        if digits.startswith("0"):
+            digits = "92" + digits[1:]
+        return f"https://wa.me/{digits}" if len(digits) >= 10 else ""
 
     def __str__(self):
         return self.name

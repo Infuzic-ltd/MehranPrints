@@ -9,7 +9,7 @@
   <button class="btn primary" onclick="print()">{% ui 'printer' %} Print / Save as PDF</button>
   <a class="btn" href="{% url 'vendor_ledger' v.pk %}">{% ui 'arrow-left' %} Back to ledger</a>
 </div>
-<div class="a4">
+<div class="a4 has-band">
   <header class="doc-h">
     <div class="doc-from"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ profile.name }}"><div><b>{{ profile.name }}</b>{% if profile.address %}<span>{{ profile.address }}{% if profile.city %}, {{ profile.city }}{% endif %}</span>{% endif %}{% if profile.phone %}<span>{{ profile.phone }}</span>{% endif %}</div></div>
     <div class="doc-title"><h1>Vendor account</h1><span class="copy">{% if start %}{{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}{% else %}All transactions{% endif %}</span></div>
@@ -29,6 +29,7 @@
     <tfoot><tr><td></td><td><b>Totals / closing balance</b></td><td style="text-align:right"><b>{{ billed|money }}</b></td><td style="text-align:right"><b>{{ paid|money }}</b></td><td style="text-align:right"><b>{{ closing|money }}</b></td></tr></tfoot>
   </table>
   <div class="doc-footer">Please let us know if your records differ.</div>
+  {% doc_band pin=True %}
 </div>
 <script src="{% static 'erp/js/app.js' %}"></script>
 </body></html>
