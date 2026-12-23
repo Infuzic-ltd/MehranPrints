@@ -555,6 +555,8 @@ class Enquiry(models.Model):
     delivery_days = models.PositiveSmallIntegerField(default=10)
     terms = models.TextField(blank=True, default="50% advance, balance on delivery.\nPrices exclude GST.\n"
                                                    "Fabric / garments supplied by customer.")
+    print_expected_qty = models.BooleanField("Show expected qty on print", default=True)
+    print_final_qty = models.BooleanField("Show final qty on print", default=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -574,15 +576,26 @@ class Enquiry(models.Model):
 
     @property
     def items_total(self):
-        return sum((i.amount for i in self.items.all()), 0)
+        """Sum of the lines that have a final qty (the others have no amount yet)."""
+        return sum((i.amount for i in self.items.all() if i.amount is not None), 0)
+
+    @property
+    def qty_pending(self):
+        """True while any design has no final qty – the quotation total then depends on it."""
+        return any(i.final_qty is None for i in self.items.all())
 
     @property
     def grand_total(self):
-        return self.items_total + self.screen_charges + self.sample_charges
+        """None until every design has a final qty."""
+        return None if self.qty_pending else self.items_total + self.screen_charges + self.sample_charges
 
     @property
     def total_qty(self):
         return sum(i.quantity for i in self.items.all())
+
+    @property
+    def total_final_qty(self):
+        return sum(i.final_qty or 0 for i in self.items.all())
 
     @property
     def is_priced(self):
@@ -599,7 +612,9 @@ class EnquiryItem(models.Model):
     print_colors = models.PositiveSmallIntegerField("Print colours", default=1)
     print_size = models.CharField(max_length=40, blank=True, help_text="e.g. A4, 10 x 12 in")
     body_colors = models.JSONField(default=list, blank=True)
-    quantity = models.PositiveIntegerField()
+    quantity = models.PositiveIntegerField("Expected qty", help_text="What the customer expects, from the enquiry")
+    final_qty = models.PositiveIntegerField("Final qty", null=True, blank=True,
+                                            help_text="Confirmed quantity – the line amount is worked out on this")
     unit_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     reference = models.ImageField("Design reference", upload_to="rfq/", blank=True)
     notes = models.CharField(max_length=200, blank=True)
@@ -609,7 +624,12 @@ class EnquiryItem(models.Model):
 
     @property
     def amount(self):
-        return (self.unit_price or 0) * self.quantity
+        """Rate × final qty; None ("NA") until the final qty is known."""
+        return None if self.final_qty is None else (self.unit_price or 0) * self.final_qty
+
+    @property
+    def job_qty(self):
+        return self.final_qty or self.quantity
 
     @property
     def colors(self):

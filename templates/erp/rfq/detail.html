@@ -12,7 +12,7 @@
   <div class="card">
     <div class="card-h">{% icon 'challan' 26 %}<h3>{% bi "Designs & prices" %}</h3><span class="spacer"></span><span class="chip rfq-{{ e.status }}">{{ e.get_status_display }}</span></div>
     <table class="table price-table">
-      <thead><tr><th>{% bi "Reference" %}</th><th>{% bi "Design" %}</th><th style="text-align:right">{% bi "Qty" %}</th><th style="width:150px">{% bi "Rate / pc (Rs)" %}</th><th style="text-align:right">{% bi "Amount" %}</th></tr></thead>
+      <thead><tr><th>{% bi "Reference" %}</th><th>{% bi "Design" %}</th><th style="width:92px">{% bi "Expected qty" %}</th><th style="width:92px">{% bi "Final qty" %}</th><th style="width:110px">{% bi "Rate / pc (Rs)" %}</th><th style="text-align:right">{% bi "Amount" %}</th></tr></thead>
       <tbody>
       {% for it in items %}
       <tr>
@@ -20,9 +20,10 @@
         <td><b>{{ it.design_name }}</b><div class="dim" style="font-size:12px">{{ it.product_type }} · {{ it.technique }} · {{ it.print_position }}<br>{{ it.print_colors }} print colour{{ it.print_colors|pluralize }}{% if it.print_size %} · {{ it.print_size }}{% endif %}</div>
           {% if it.body_colors %}<div style="margin-top:6px">{% for n, h in it.body_colors %}<span class="cp-chip sm"><i style="background:{{ h }}"></i>{{ n }}</span>{% endfor %}</div>{% endif %}
           {% if it.notes %}<div class="dim" style="font-size:12px;margin-top:4px">“{{ it.notes }}”</div>{% endif %}</td>
-        <td class="num" style="text-align:right">{{ it.quantity|intcomma }}</td>
-        <td><input class="kin price" name="price-{{ it.pk }}" data-item="{{ it.pk }}" data-qty="{{ it.quantity }}" inputmode="decimal" value="{{ it.unit_price|default_if_none:'' }}" placeholder="0.00" {% if not editable %}disabled{% endif %}></td>
-        <td class="num" style="text-align:right" data-amount="{{ it.pk }}">Rs {{ it.amount|floatformat:2|intcomma }}</td>
+        <td><input class="kin" name="qty-{{ it.pk }}" inputmode="numeric" value="{{ it.quantity }}" title="Expected qty – from the enquiry" required {% if not editable %}disabled{% endif %}></td>
+        <td><input class="kin final" name="final-{{ it.pk }}" data-item="{{ it.pk }}" inputmode="numeric" value="{{ it.final_qty|default_if_none:'' }}" placeholder="–" title="Leave blank if the customer hasn't confirmed the quantity" {% if not editable %}disabled{% endif %}></td>
+        <td><input class="kin price" name="price-{{ it.pk }}" data-item="{{ it.pk }}" inputmode="decimal" value="{{ it.unit_price|default_if_none:'' }}" placeholder="0.00" {% if not editable %}disabled{% endif %}></td>
+        <td class="num" style="text-align:right;white-space:nowrap" data-amount="{{ it.pk }}">{% if it.amount is None %}<span class="na">NA</span>{% else %}Rs {{ it.amount|floatformat:2|intcomma }}{% endif %}</td>
       </tr>
       {% endfor %}
       </tbody>
@@ -32,6 +33,12 @@
       <div><span>{% bi "Screen / setup charges (one-time)" %}</span><input class="kin extra" name="screen_charges" inputmode="decimal" value="{{ e.screen_charges }}" {% if not editable %}disabled{% endif %}></div>
       <div><span>{% bi "Sample charges" %}</span><input class="kin extra" name="sample_charges" inputmode="decimal" value="{{ e.sample_charges }}" {% if not editable %}disabled{% endif %}></div>
       <div class="grand"><span>{% bi "Quotation total" %}</span><b id="grandTotal">–</b></div>
+      <p class="na-note" id="qtyNote"{% if not e.qty_pending %} hidden{% endif %}>{% bi "The total amount depends on the final qty." %} <span class="dim">NA lines have no final qty yet.</span></p>
+    </div>
+    <div class="print-cols">
+      <span class="dim">{% bi "Show on print" %}:</span>
+      <label class="chk"><input type="checkbox" name="print_expected_qty" value="1" {% if e.print_expected_qty %}checked{% endif %} {% if not editable %}disabled{% endif %}> {% bi "Expected qty" %}</label>
+      <label class="chk"><input type="checkbox" name="print_final_qty" value="1" {% if e.print_final_qty %}checked{% endif %} {% if not editable %}disabled{% endif %}> {% bi "Final qty" %}</label>
     </div>
   </div>
   <div class="grid" style="gap:18px;align-content:start">
@@ -59,7 +66,7 @@
     <div class="card">
       <div class="card-h">{% icon 'exporter' 24 %}<h3>{% bi "Customer" %}</h3></div>
       <b>{{ e.customer.name }}</b><div class="muted">{{ e.contact_person|default:e.customer.contact_person }}{% if e.customer.city %} · {{ e.customer.city }}{% endif %}</div>
-      <div class="kv" style="grid-template-columns:1fr 1fr"><div><small>{% bi "Required by" %}</small><b>{{ e.required_by|date:"j M Y"|default:"–" }}</b></div><div><small>{% bi "Total qty" %}</small><b class="num">{{ e.total_qty|intcomma }}</b></div></div>
+      <div class="kv" style="grid-template-columns:1fr 1fr"><div><small>{% bi "Required by" %}</small><b>{{ e.required_by|date:"j M Y"|default:"–" }}</b></div><div><small>{% bi "Expected qty" %}</small><b class="num">{{ e.total_qty|intcomma }}</b></div><div><small>{% bi "Final qty" %}</small><b class="num">{% if e.total_final_qty %}{{ e.total_final_qty|intcomma }}{% if e.qty_pending %} <span class="dim" style="font-weight:400">(part)</span>{% endif %}{% else %}–{% endif %}</b></div></div>
       {% if e.notes %}<p class="muted" style="margin:12px 0 0">“{{ e.notes }}”</p>{% endif %}
       {% if e.quoted_at %}<p class="dim" style="font-size:12px;margin:10px 0 0">Quoted {{ e.quoted_at|date:"j M Y, H:i" }} by {{ e.quoted_by|default:"–" }}</p>{% endif %}
     </div>

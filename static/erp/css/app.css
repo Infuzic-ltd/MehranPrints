@@ -708,12 +708,18 @@ textarea.kin { min-height: 96px; font-weight: 500; font-size: 17px; resize: vert
 .rfq-flow span.lost { background: var(--red); border-color: var(--red); }
 .ref-thumb { width: 76px; height: 76px; border-radius: 14px; object-fit: cover; display: block; border: 1px solid var(--line-2); }
 .ref-thumb.none { display: grid; place-items: center; background: var(--panel); }
-.price-table .kin { font-size: 17px; padding: 10px 12px; text-align: right; }
+.price-table .kin { font-size: 16px; padding: 10px; text-align: right; }
+.price-table td:nth-child(2) { min-width: 170px; }
 .price-table td { vertical-align: top; }
 .totals { margin-left: auto; max-width: 440px; display: grid; gap: 8px; margin-top: 14px; }
 .totals > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .totals .kin { width: 160px; text-align: right; font-size: 15px; padding: 10px 12px; }
 .totals .grand { padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, rgba(47, 140, 255, .25), rgba(63, 207, 110, .18)); font-size: 18px; }
+.price-table .na, .totals .na { color: var(--amber); font-weight: 600; }
+.na-note { margin: 4px 0 0; font-size: 13px; color: var(--amber); text-align: right; }
+.print-cols { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
+.print-cols .chk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.print-cols .chk input { width: 22px; height: 22px; accent-color: var(--blue); }
 @media (max-width: 1100px) { .login-wrap, .team-form, .rfq-grid { grid-template-columns: 1fr; } .tiles.office { grid-template-columns: repeat(3, 1fr); } }
 
 /* ---------- install app + full screen ---------- */

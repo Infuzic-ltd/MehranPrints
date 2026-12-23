@@ -4,10 +4,13 @@
 <link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
 <link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
 </head>
-<body class="doc-body"{% if auto_print %} data-autoprint="1"{% endif %}>
+<body class="doc-body{% if not e.print_expected_qty %} hide-exp{% endif %}{% if not e.print_final_qty %} hide-fin{% endif %}"{% if auto_print %} data-autoprint="1"{% endif %}>
 <div class="doc-bar no-print">
   <button class="btn primary" onclick="print()">{% ui 'printer' %} {% bi "Print / Save as PDF" %}</button>
   <a class="btn" href="{% url 'rfq_detail' e.pk %}">{% ui 'arrow-left' %} {% bi "Back to enquiry" %}</a>
+  <span class="doc-cols">{% bi "Show on print" %}:
+    <label><input type="checkbox" data-col="exp" {% if e.print_expected_qty %}checked{% endif %}> {% bi "Expected qty" %}</label>
+    <label><input type="checkbox" data-col="fin" {% if e.print_final_qty %}checked{% endif %}> {% bi "Final qty" %}</label></span>
 </div>
 <div class="a4">
   <header class="doc-h">
@@ -25,7 +28,7 @@
     <div><small>From</small><b>Mehran Prints</b><span>All kind of fabric printing</span>{% if e.quoted_by %}<span>Contact: {{ e.quoted_by }}{% if e.quoted_by.phone %} · {{ e.quoted_by.phone }}{% endif %}</span>{% endif %}</div>
   </div>
   <table class="doc-table">
-    <thead><tr><th style="width:26px">#</th><th style="width:80px">Design ref.</th><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate (Rs)</th><th style="text-align:right">Amount (Rs)</th></tr></thead>
+    <thead><tr><th style="width:26px">#</th><th style="width:80px">Design ref.</th><th>Description</th><th class="col-exp" style="text-align:right">Expected qty</th><th class="col-fin" style="text-align:right">Final qty</th><th style="text-align:right">Rate (Rs)</th><th style="text-align:right">Amount (Rs)</th></tr></thead>
     <tbody>
     {% for it in items %}
     <tr><td>{{ forloop.counter }}</td>
@@ -33,17 +36,19 @@
       <td><b>{{ it.design_name }}</b><br>{{ it.product_type }} · {{ it.technique }}<br>{{ it.print_position }} · {{ it.print_colors }} colour{{ it.print_colors|pluralize }}{% if it.print_size %} · {{ it.print_size }}{% endif %}
         {% if it.body_colors %}<br>Body: {% for n, h in it.body_colors %}<span class="dot" style="background:{{ h }}"></span>{{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
         {% if it.notes %}<br><i>{{ it.notes }}</i>{% endif %}</td>
-      <td style="text-align:right">{{ it.quantity|intcomma }}</td>
+      <td class="col-exp" style="text-align:right">{{ it.quantity|intcomma }}</td>
+      <td class="col-fin" style="text-align:right">{% if it.final_qty is None %}–{% else %}{{ it.final_qty|intcomma }}{% endif %}</td>
       <td style="text-align:right">{{ it.unit_price|default_if_none:0|floatformat:2|intcomma }}</td>
-      <td style="text-align:right"><b>{{ it.amount|floatformat:2|intcomma }}</b></td></tr>
+      <td style="text-align:right">{% if it.amount is None %}<b>NA</b><br><small class="na-sub">depends on final qty</small>{% else %}<b>{{ it.amount|floatformat:2|intcomma }}</b>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
   <div class="doc-totals">
-    <div><span>Subtotal</span><b>Rs {{ e.items_total|floatformat:2|intcomma }}</b></div>
+    <div><span>Subtotal</span><b>{% if e.qty_pending %}NA{% else %}Rs {{ e.items_total|floatformat:2|intcomma }}{% endif %}</b></div>
     {% if e.screen_charges %}<div><span>Screen / setup (one-time)</span><b>Rs {{ e.screen_charges|floatformat:2|intcomma }}</b></div>{% endif %}
     {% if e.sample_charges %}<div><span>Sample charges</span><b>Rs {{ e.sample_charges|floatformat:2|intcomma }}</b></div>{% endif %}
-    <div class="grand"><span>Total</span><span>Rs {{ e.grand_total|floatformat:2|intcomma }}</span></div>
+    <div class="grand"><span>Total</span><span>{% if e.grand_total is None %}NA{% else %}Rs {{ e.grand_total|floatformat:2|intcomma }}{% endif %}</span></div>
+    {% if e.qty_pending %}<p class="doc-na-note">Note: the total amount depends on the final quantity. Lines marked NA will be charged at the rate shown × the final quantity.</p>{% endif %}
   </div>
   <div class="doc-terms">
     <div><h4>Terms & conditions</h4><p>Delivery: {{ e.delivery_days }} working days after sample approval and receipt of bulk stock.
@@ -51,5 +56,8 @@
     <div class="doc-sign" style="grid-template-columns:1fr;margin-top:40px"><div><span></span>For Mehran Prints{% if e.quoted_by %} – <b>{{ e.quoted_by }}</b>{% endif %}</div></div>
   </div>
 </div>
+<script>document.querySelectorAll(".doc-cols input").forEach(function (c) {
+  c.addEventListener("change", function () { document.body.classList.toggle("hide-" + c.dataset.col, !c.checked); });
+});</script>
 <script src="{% static 'erp/js/app.js' %}"></script>
 </body></html>

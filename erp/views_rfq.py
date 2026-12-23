@@ -71,7 +71,12 @@ def rfq_detail(request, pk):
             p = request.POST
             for it in items:
                 it.unit_price = to_money(p.get(f"price-{it.pk}")) or None
-                it.save(update_fields=["unit_price"])
+                it.quantity = to_int(p.get(f"qty-{it.pk}"), 0) or it.quantity
+                final = (p.get(f"final-{it.pk}") or "").strip()
+                it.final_qty = (to_int(final, 0) or None) if final else None
+                it.save(update_fields=["unit_price", "quantity", "final_qty"])
+            e.print_expected_qty = p.get("print_expected_qty") == "1"
+            e.print_final_qty = p.get("print_final_qty") == "1"
             e.screen_charges = to_money(p.get("screen_charges"))
             e.sample_charges = to_money(p.get("sample_charges"))
             e.delivery_days = to_int(p.get("delivery_days"), 10)
@@ -106,7 +111,7 @@ def rfq_detail(request, pk):
                 o = Order.objects.create(
                     customer=e.customer, product_type=it.product_type, technique=it.technique,
                     design_name=it.design_name, style_ref=e.quote_no, print_position=it.print_position,
-                    quantity=it.quantity, body_colors=it.body_colors, due_date=e.required_by,
+                    quantity=it.job_qty, body_colors=it.body_colors, due_date=e.required_by,
                     artwork=it.reference.name if it.reference else "", enquiry_item=it, created_by=request.member)
                 Event.objects.create(order=o, title=f"Job opened from quotation {e.quote_no}", stage_to="design",
                                      member=request.member)
@@ -116,10 +121,14 @@ def rfq_detail(request, pk):
             messages.success(request, f"Created {len(made)} job(s): {', '.join(made)}")
         return redirect("rfq_detail", pk=e.pk)
 
+    def wa_line(it):
+        qty = f"{it.final_qty:,} pcs" if it.final_qty is not None else f"expected {it.quantity:,} pcs"
+        return f"• {it.design_name} ({it.product_type}) – {qty} @ Rs {it.unit_price or 0:,.2f}/pc"
+    total = (f"Total: Rs {e.grand_total:,.2f}" if e.grand_total is not None
+             else "Total: depends on the final quantity")
     wa_text = (f"Assalam-o-Alaikum {e.contact_person or e.customer.name},\nQuotation {e.quote_no} from Mehran Prints:\n" +
-               "\n".join(f"• {it.design_name} ({it.product_type}) – {it.quantity:,} pcs @ Rs {it.unit_price or 0:,.2f}"
-                         for it in items) +
-               f"\nTotal: Rs {e.grand_total:,.2f} · Delivery {e.delivery_days} days after approval.") if e.quote_no else ""
+               "\n".join(wa_line(it) for it in items) +
+               f"\n{total} · Delivery {e.delivery_days} days after approval.") if e.quote_no else ""
     return render(request, "erp/rfq/detail.html", {
         "e": e, "items": items, "editable": e.status in ("new", "quoted"),
         "wa_link": f"https://wa.me/{e.customer.whatsapp}?text={quote(wa_text)}" if e.customer.whatsapp and wa_text else "",

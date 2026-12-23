@@ -770,14 +770,22 @@
   const priceForm = $("#priceForm");
   if (priceForm) {
     const money = (v) => "Rs " + v.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const num = (v) => parseFloat(String(v).replace(/[,\s]/g, "")) || 0;
+    const NA = '<span class="na">NA</span>';
     const calc = () => {
-      let sub = 0;
+      let sub = 0, pending = false;
       $$("input.price", priceForm).forEach((i) => {
-        const amt = (parseFloat(i.value) || 0) * +i.dataset.qty; sub += amt;
-        const cell = $(`[data-amount="${i.dataset.item}"]`, priceForm); if (cell) cell.textContent = money(amt);
+        // the amount is rate × FINAL qty; with no final qty yet the line is NA
+        const fin = $(`input.final[data-item="${i.dataset.item}"]`, priceForm);
+        const cell = $(`[data-amount="${i.dataset.item}"]`, priceForm);
+        if (!fin || !fin.value.trim()) { pending = true; if (cell) cell.innerHTML = NA; return; }
+        const amt = num(i.value) * Math.floor(num(fin.value)); sub += amt;
+        if (cell) cell.textContent = money(amt);
       });
-      const extra = $$("input.extra", priceForm).reduce((s, i) => s + (parseFloat(i.value) || 0), 0);
-      $("#subTotal").textContent = money(sub); $("#grandTotal").textContent = money(sub + extra);
+      const extra = $$("input.extra", priceForm).reduce((s, i) => s + num(i.value), 0);
+      $("#subTotal").innerHTML = pending ? NA : money(sub);
+      $("#grandTotal").innerHTML = pending ? NA : money(sub + extra);
+      const note = $("#qtyNote"); if (note) note.hidden = !pending;
     };
     priceForm.addEventListener("input", calc); calc();
   }

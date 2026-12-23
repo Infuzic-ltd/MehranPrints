@@ -10,10 +10,13 @@ AVATAR_COLORS = ["#2f8cff", "#3fcf6e", "#ff8a3d", "#9b7bff", "#ff6fb1", "#38c6f4
 
 
 def to_int(v, default=0):
+    """Whole number from a form box. Accepts "5,000", "5 000", "5000 pcs" and "5000.0" too."""
     try:
         return max(0, int(v))
     except (TypeError, ValueError):
-        return default
+        pass
+    m = re.fullmatch(r"(\d+)(?:\.0*)?(?:pcs?|pieces?)?\.?", re.sub(r"[,\s]", "", str(v or "")), re.I)
+    return int(m.group(1)) if m else default
 
 
 def to_money(v):

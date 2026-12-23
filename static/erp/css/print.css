@@ -33,6 +33,12 @@
 .doc-totals { margin-left: auto; width: 300px; margin-top: 10px; }
 .doc-totals div { display: flex; justify-content: space-between; padding: 5px 8px; }
 .doc-totals .grand { background: #0b3d91; color: #fff; border-radius: 8px; font-size: 15px; font-weight: 700; margin-top: 4px; }
+.hide-exp .col-exp, .hide-fin .col-fin { display: none; }
+.doc-table .na-sub { color: #6b7280; font-size: 10px; }
+.doc-na-note { margin: 8px 0 0; padding: 7px 8px; font-size: 11.5px; color: #374151; background: #f3f5f9; border-radius: 6px; }
+.doc-cols { display: inline-flex; align-items: center; gap: 14px; margin-left: 8px; font-size: 14px; }
+.doc-cols label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.doc-cols input { width: 18px; height: 18px; }
 .doc-terms { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-top: 16px; }
 .doc-terms h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #6b7280; margin-bottom: 4px; }
 .doc-terms p { white-space: pre-line; margin: 0; }

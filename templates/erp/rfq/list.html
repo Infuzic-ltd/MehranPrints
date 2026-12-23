@@ -22,7 +22,7 @@
     <td><div class="ref-strip">{% for it in e.items.all|slice:":4" %}{% if it.reference %}<img src="{{ it.reference.url }}" alt="" title="{{ it.design_name }}">{% else %}<span title="{{ it.design_name }}">{% icon it.product_type.icon 22 %}</span>{% endif %}{% endfor %}</div>
       <div class="dim" style="font-size:12px">{{ e.items.all|length }} design{{ e.items.all|length|pluralize }}</div></td>
     <td class="num">{{ e.total_qty|intcomma }}</td>
-    <td class="num">{% if e.quote_no %}<b>Rs {{ e.grand_total|floatformat:0|intcomma }}</b>{% else %}<span class="dim">not priced</span>{% endif %}</td>
+    <td class="num">{% if e.quote_no %}{% with t=e.grand_total %}{% if t is None %}<span class="dim" title="The total depends on the final qty">depends on final qty</span>{% else %}<b>Rs {{ t|floatformat:0|intcomma }}</b>{% endif %}{% endwith %}{% else %}<span class="dim">not priced</span>{% endif %}</td>
     <td>{{ e.required_by|date:"j M"|default:"–" }}</td>
     <td><span class="chip rfq-{{ e.status }}">{{ e.get_status_display }}</span></td>
     <td class="dim">{{ e.created_at|naturaltime }}</td>
