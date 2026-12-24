@@ -547,7 +547,8 @@ class Enquiry(models.Model):
     valid_until = models.DateField(null=True, blank=True)
     screen_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     sample_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    delivery_days = models.PositiveSmallIntegerField(default=10)
+    delivery_days = models.PositiveSmallIntegerField(null=True, blank=True, default=10,
+                                                     help_text="Empty = no delivery line on the quotation")
     terms = models.TextField(blank=True, default="50% advance, balance on delivery.\nPrices exclude GST.\n"
                                                    "Fabric / garments supplied by customer.")
     print_expected_qty = models.BooleanField("Show expected qty on print", default=True)

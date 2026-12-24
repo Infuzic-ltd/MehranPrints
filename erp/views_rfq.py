@@ -80,7 +80,7 @@ def rfq_detail(request, pk):
             e.print_final_qty = p.get("print_final_qty") == "1"
             e.screen_charges = to_money(p.get("screen_charges"))
             e.sample_charges = to_money(p.get("sample_charges"))
-            e.delivery_days = to_int(p.get("delivery_days"), 10)
+            e.delivery_days = to_int(p.get("delivery_days"), 0) or None  # empty = leave the line off
             e.valid_until = to_date(p.get("valid_until"))
             e.terms = p.get("terms", "")
             if action == "submit":
@@ -129,7 +129,8 @@ def rfq_detail(request, pk):
              else "Total: depends on the final quantity")
     wa_text = (f"Assalam-o-Alaikum {e.contact_person or e.customer.name},\nQuotation {e.quote_no} from Mehran Prints:\n" +
                "\n".join(wa_line(it) for it in items) +
-               f"\n{total} · Delivery {e.delivery_days} days after approval.") if e.quote_no else ""
+               f"\n{total}" + (f" · Delivery {e.delivery_days} days after approval." if e.delivery_days else ".")
+               ) if e.quote_no else ""
     return render(request, "erp/rfq/detail.html", {
         "e": e, "items": items, "editable": e.status in ("new", "quoted"),
         "wa_link": f"https://wa.me/{e.customer.whatsapp}?text={quote(wa_text)}" if e.customer.whatsapp and wa_text else "",

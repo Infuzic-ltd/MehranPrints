@@ -45,7 +45,7 @@
     <div class="card">
       <div class="card-h">{% icon 'rocket' 24 %}<h3>{% bi "Next step" %}</h3></div>
       {% if editable %}
-      <div class="field"><label>{% bi "Delivery (days after approval)" %}</label><input class="kin" name="delivery_days" inputmode="numeric" value="{{ e.delivery_days }}"></div>
+      <div class="field"><label>{% bi "Delivery (days after approval)" %}</label><input class="kin" name="delivery_days" inputmode="numeric" value="{{ e.delivery_days|default_if_none:'' }}" placeholder="Leave empty to leave it off the quotation"></div>
       <div class="field"><div class="flabel">{% bi "Quotation valid until" %}</div><input type="hidden" name="valid_until" data-datepicker data-min="today" value="{{ e.valid_until|date:'Y-m-d' }}"></div>
       <div class="field"><label>{% bi "Terms" %}</label><textarea class="kin" name="terms" style="min-height:110px;font-size:14px">{{ e.terms }}</textarea></div>
       <div class="next" style="flex-direction:column">
