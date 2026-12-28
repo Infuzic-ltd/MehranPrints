@@ -21,22 +21,26 @@ from erp.models_finance import BusinessProfile
 from . import enquiry as enq
 
 SERVICES = [
-    {"key": "screen", "icon": "screens", "name": "Machine screen printing",
+    {"key": "screen", "icon": "screens", "name": "Machine screen printing", "ask": "machine screen printing",
      "text": "Sharp, consistent multi-colour prints for bulk orders – the same result on the first piece and the last.",
      "best": "Bulk orders, solid colours, logos and text", "works": "Cotton, blends and fleece – T-shirts, hoodies, trousers",
      "finish": "Bright, opaque colour that lasts"},
-    {"key": "table", "icon": "table", "name": "Table printing",
+    {"key": "table", "icon": "table", "name": "Table printing", "ask": "table printing",
      "text": "Hand-table printing for all-over and large designs, and for fabric by the metre.",
      "best": "All-over and oversized prints, fabric rolls, towels", "works": "Fabric by the metre, towels and garments",
      "finish": "Even coverage over large areas"},
-    {"key": "sublimation", "icon": "sublimation", "name": "Sublimation",
+    {"key": "sublimation", "icon": "sublimation", "name": "Sublimation", "ask": "sublimation",
      "text": "Full-colour, photo-quality prints that become part of polyester fabric – no feel, no cracking.",
      "best": "Photos, gradients and full-colour all-over designs", "works": "Polyester and poly-rich fabric in light colours",
      "finish": "Nothing to feel – the colour is in the fibre"},
-    {"key": "heat", "icon": "heat", "name": "Heat transfer",
+    {"key": "heat", "icon": "heat", "name": "Heat transfer", "ask": "heat transfer",
      "text": "Fine detail, logos, labels and short runs pressed onto almost any garment.",
      "best": "Fine detail, small logos, labels, names and numbers", "works": "Most fabrics, including dark garments",
      "finish": "Crisp edges with a smooth, slightly raised feel"},
+    {"key": "dtf", "icon": "printer", "name": "DTF printing", "ask": "DTF printing",
+     "text": "Direct-to-film: full-colour designs printed on film and pressed onto the garment – no screens needed.",
+     "best": "Detailed multi-colour logos and artwork, small to medium runs", "works": "Cotton, polyester and blends – light and dark garments",
+     "finish": "Vivid colour with a soft, flexible feel"},
 ]
 PRODUCTS = [("tshirt", "T-shirts"), ("hoodie", "Hoodies"), ("trousers", "Trousers"), ("jacket", "Jackets"),
             ("towel", "Towels"), ("fabric", "Fabric")]

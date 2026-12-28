@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ bp.name }} · {{ bp.tagline|default:"All kind of fabric printing" }} in {{ bp.city|default:"Karachi" }}</title>
-<meta name="description" content="{{ bp.name }}, {{ bp.city|default:'Karachi' }}: 20+ years of fabric printing for customers across Pakistan – machine screen printing, table printing, sublimation and heat transfer on T-shirts, hoodies, trousers, jackets, towels and fabric. Export quality, fast turnaround, sample first.">
+<meta name="description" content="{{ bp.name }}, {{ bp.city|default:'Karachi' }}: 20+ years of fabric printing for customers across Pakistan – machine screen printing, table printing, sublimation, heat transfer and DTF printing on T-shirts, hoodies, trousers, jackets, towels and fabric. Export quality, fast turnaround, sample first.">
 <meta name="theme-color" content="#0d2f7a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ bp.name }} · {{ bp.tagline|default:'All kind of fabric printing' }}">
-<meta property="og:description" content="20+ years of export-quality screen, table, sublimation and heat-transfer printing for customers across Pakistan. Send your design for a quotation.">
+<meta property="og:description" content="20+ years of export-quality screen, table, sublimation, heat-transfer and DTF printing for customers across Pakistan. Send your design for a quotation.">
 <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'erp/img/logo-full.png' %}">
 <link rel="icon" href="{% static 'erp/img/favicon.png' %}">
 <link rel="apple-touch-icon" href="{% static 'erp/img/apple-touch-icon.png' %}">
@@ -48,8 +48,8 @@
       <p class="eyebrow enter" style="--d:0">Fabric printing · {{ bp.city|default:"Karachi" }}, Pakistan</p>
       <h1 class="enter" style="--d:1">All kind of<br><span>fabric printing.</span></h1>
       <p class="rotator enter" style="--d:2" aria-live="off">We do
-        <span class="rot-words" aria-label="screen printing, table printing, sublimation and heat transfer">
-          <b class="on">screen printing</b><b>table printing</b><b>sublimation</b><b>heat transfer</b>
+        <span class="rot-words" aria-label="screen printing, table printing, sublimation, heat transfer and DTF printing">
+          <b class="on">screen printing</b><b>table printing</b><b>sublimation</b><b>heat transfer</b><b>DTF printing</b>
         </span></p>
       <p class="lead enter" style="--d:3">For over 20 years, customers across Pakistan have trusted us with their
         T-shirts, hoodies, trousers, jackets, towels and fabric. Export-quality prints, fast turnaround –
@@ -87,7 +87,7 @@
   <!-- ======================= services: technique explorer ======================= -->
   <section class="sec" id="services">
     <div class="wrap">
-      <header class="sec-h reveal"><p class="eyebrow dark">Services</p><h2>Four ways to print – one team to get it right</h2>
+      <header class="sec-h reveal"><p class="eyebrow dark">Services</p><h2>Five ways to print – one team to get it right</h2>
         <p>Pick a method to see what it's best for. Not sure? Tell us the garment and design – we'll suggest the best result for the price.</p></header>
       <div class="explorer reveal">
         <div class="tabs" role="tablist" aria-label="Printing methods">
@@ -106,7 +106,7 @@
             <div><dt>Works on</dt><dd>{{ s.works }}</dd></div>
             <div><dt>Finish</dt><dd>{{ s.finish }}</dd></div>
           </dl>
-          <a class="btn btn-blue pick-tech" href="#enquiry" data-tech="{{ s.name }}">Ask for {{ s.name|lower }} <span class="arrow">→</span></a>
+          <a class="btn btn-blue pick-tech" href="#enquiry" data-tech="{{ s.name }}">Ask for {{ s.ask }} <span class="arrow">→</span></a>
         </div>
         {% endfor %}
       </div>
@@ -118,7 +118,7 @@
   </section>
 
   <div class="marquee" aria-hidden="true"><div class="marquee-track">
-    {% for i in "12" %}<span>Screen printing</span><i>✦</i><span>T-shirts</span><i>✦</i><span>Table printing</span><i>✦</i><span>Hoodies</span><i>✦</i><span>Sublimation</span><i>✦</i><span>Jackets</span><i>✦</i><span>Heat transfer</span><i>✦</i><span>Towels &amp; fabric</span><i>✦</i>{% endfor %}
+    {% for i in "12" %}<span>Screen printing</span><i>✦</i><span>T-shirts</span><i>✦</i><span>Table printing</span><i>✦</i><span>Hoodies</span><i>✦</i><span>Sublimation</span><i>✦</i><span>Jackets</span><i>✦</i><span>Heat transfer</span><i>✦</i><span>Towels &amp; fabric</span><i>✦</i><span>DTF printing</span><i>✦</i>{% endfor %}
   </div></div>
 
   <!-- ======================= process timeline ======================= -->
