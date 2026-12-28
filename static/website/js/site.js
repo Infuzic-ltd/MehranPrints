@@ -9,11 +9,12 @@
   const toast = (msg) => { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (toastEl.hidden = true), 2600); };
 
   // ---------------------------------------------------------------- header, progress bar, back-to-top, active menu link
-  const nav = $(".nav"), bar = $(".progress span"), toTop = $(".to-top");
+  const nav = $(".nav"), bar = $(".progress span"), toTop = $(".to-top"), hero = $(".hero");
   const sections = $$("main section[id]"), links = $$(".menu a[href^='#']");
   const onScroll = () => {
     const y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight;
-    nav.classList.toggle("scrolled", y > 8);
+    // transparent while over the hero, white once the hero has scrolled up under the header
+    nav.classList.toggle("solid", !hero || y > hero.offsetHeight - nav.offsetHeight - 10);
     bar.style.setProperty("--p", h > 0 ? (y / h).toFixed(4) : 0);
     toTop.hidden = y < innerHeight * 0.9;
     let current = "";
@@ -27,9 +28,9 @@
   const toggle = $(".nav-toggle"), menu = $("#menu");
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
-    toggle.setAttribute("aria-expanded", open); menu.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", open); menu.classList.toggle("open", open); nav.classList.toggle("open-menu", open);
   });
-  menu.addEventListener("click", (e) => { if (e.target.closest("a")) { toggle.setAttribute("aria-expanded", "false"); menu.classList.remove("open"); } });
+  menu.addEventListener("click", (e) => { if (e.target.closest("a")) { toggle.setAttribute("aria-expanded", "false"); menu.classList.remove("open"); nav.classList.remove("open-menu"); } });
 
   // ---------------------------------------------------------------- reveal on scroll
   const reveals = $$(".reveal");
@@ -50,14 +51,18 @@
   window.addEventListener("scroll", onScroll, { passive: true }); window.addEventListener("resize", onScroll); onScroll();
 
   // ---------------------------------------------------------------- hero: rotating words
-  const words = $$(".rot-words b");
+  const words = $$(".rot-words b"), rw = $(".rot-words");
+  // the box takes the width of the word showing, so the line stays centred
+  const fit = (w) => { if (rw && w) rw.style.width = w.offsetWidth + "px"; };
+  fit($(".rot-words b.on")); if (document.fonts) document.fonts.ready.then(() => fit($(".rot-words b.on")));
+  window.addEventListener("resize", () => fit($(".rot-words b.on")));
   if (words.length > 1 && !REDUCE) {
     let i = 0;
     setInterval(() => {
       if (document.hidden) return;
       const cur = words[i]; i = (i + 1) % words.length; const next = words[i];
       cur.classList.remove("on"); cur.classList.add("out");
-      next.classList.remove("out"); next.classList.add("on");
+      next.classList.remove("out"); next.classList.add("on"); fit(next);
       setTimeout(() => cur.classList.remove("out"), 600);
     }, 2400);
   }
@@ -219,7 +224,7 @@
   }
 
   // ---------------------------------------------------------------- hero video: autoplays muted; pause button; data saver
-  const hero = $(".hero"), video = hero && $(".hero-video", hero);
+  const video = hero && $(".hero-video", hero);
   if (!video) return;
   const btn = $(".hero-pause", hero), source = $("source", video);
   const noVideo = () => { hero.classList.add("no-video"); btn.hidden = true; };
