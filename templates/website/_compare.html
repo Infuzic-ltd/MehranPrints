@@ -1,0 +1,19 @@
+{% load static %}
+<section class="sec" id="compare">
+  <div class="wrap">
+    <header class="sec-h reveal"><p class="eyebrow dark">Compare</p><h2>The five methods at a glance</h2>
+      <p>{% if t %}How {{ t.ask }} compares with our other methods.{% else %}Tap a method to read more about it.{% endif %}</p></header>
+    <div class="tbl-scroll reveal" tabindex="0" role="region" aria-label="Comparison of printing methods">
+      <table class="compare">
+        <thead><tr><th scope="col"><span class="sr">Feature</span></th>
+          {% for x in techniques %}<th scope="col" class="{% if x.slug == page %}on{% endif %}" data-col="{{ forloop.counter }}" style="--a:{{ x.accent }}">
+            <a href="{% url 'service' x.slug %}"{% if x.slug == page %} aria-current="page"{% endif %}><img src="{% static 'erp/icons/color/'|add:x.icon|add:'.svg' %}" alt="">{{ x.short }}</a></th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in compare %}<tr><th scope="row">{{ row.label }}</th>
+            {% for c in row.cells %}<td class="{% if c.on %}on{% endif %}" data-col="{{ forloop.counter }}">{% if c.v == "Yes" %}<span class="yes">✓ Yes</span>{% elif c.v == "No" %}<span class="no">✕ No</span>{% else %}{{ c.v }}{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

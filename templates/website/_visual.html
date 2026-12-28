@@ -1,0 +1,57 @@
+{% load static %}{# Animated picture of how a method prints. v = the technique. Plays while on screen; shows the finished print otherwise. #}
+<div class="vis vis-{{ v.slug }}" style="--a:{{ v.accent }};--a2:{{ v.accent2 }}">
+  <span class="vis-glow" aria-hidden="true"></span>
+  <svg viewBox="0 0 400 400" role="img" aria-label="{{ v.vis }}">
+  {% if v.slug == "screen-printing" %}
+    <defs><pattern id="mesh-sp" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="#7d8fb0" stroke-width=".7"/></pattern></defs>
+    <path class="shirt" d="M150 62Q200 100 250 62L300 78 348 128 312 168 285 150V350Q200 358 115 350V150L88 168 52 128 100 78Z"/>
+    <g class="lay l1"><circle cx="200" cy="195" r="44" class="fa"/></g>
+    <g class="lay l2"><path class="fy" d="M200 169 206.5 186.1 224.7 187 210.5 198.4 215.3 216 200 206 184.7 216 189.5 198.4 175.3 187 193.5 186.1Z"/></g>
+    <g class="lay l3"><rect x="162" y="252" width="76" height="9" rx="4.5" class="fa2"/><rect x="176" y="267" width="48" height="7" rx="3.5" class="fa2"/></g>
+    <g class="frame f1"><rect x="138" y="138" width="124" height="148" rx="6" class="frame-box"/><rect x="138" y="138" width="124" height="148" rx="6" fill="url(#mesh-sp)"/>
+      <circle cx="200" cy="195" r="44" class="sten" style="stroke:var(--a)"/>
+      <g class="sq"><rect x="132" y="146" width="136" height="9" rx="3" class="fa"/><rect x="194" y="130" width="12" height="18" rx="3" class="sq-h"/></g></g>
+    <g class="frame f2"><rect x="138" y="138" width="124" height="148" rx="6" class="frame-box"/><rect x="138" y="138" width="124" height="148" rx="6" fill="url(#mesh-sp)"/>
+      <path class="sten" style="stroke:#e0a400" d="M200 169 206.5 186.1 224.7 187 210.5 198.4 215.3 216 200 206 184.7 216 189.5 198.4 175.3 187 193.5 186.1Z"/>
+      <g class="sq"><rect x="132" y="146" width="136" height="9" rx="3" class="fy"/><rect x="194" y="130" width="12" height="18" rx="3" class="sq-h"/></g></g>
+    <g class="frame f3"><rect x="138" y="138" width="124" height="148" rx="6" class="frame-box"/><rect x="138" y="138" width="124" height="148" rx="6" fill="url(#mesh-sp)"/>
+      <rect x="162" y="252" width="76" height="9" rx="4.5" class="sten" style="stroke:var(--a2)"/>
+      <g class="sq"><rect x="132" y="146" width="136" height="9" rx="3" class="fa2"/><rect x="194" y="130" width="12" height="18" rx="3" class="sq-h"/></g></g>
+  {% elif v.slug == "table-printing" %}
+    <defs><pattern id="mesh-tp" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="#7d8fb0" stroke-width=".7"/></pattern></defs>
+    <rect x="16" y="118" width="368" height="176" rx="12" class="tbl"/>
+    <rect x="34" y="136" width="332" height="140" rx="4" class="cloth"/>
+    <g class="lay t1"><circle cx="75.5" cy="206" r="22" class="fa"/><circle cx="75.5" cy="206" r="8" fill="#fff"/><circle cx="51" cy="172" r="6" class="fa2"/><circle cx="100" cy="240" r="6" class="fa2"/></g>
+    <g class="lay t2"><circle cx="158.5" cy="206" r="22" class="fa"/><circle cx="158.5" cy="206" r="8" fill="#fff"/><circle cx="134" cy="172" r="6" class="fa2"/><circle cx="183" cy="240" r="6" class="fa2"/></g>
+    <g class="lay t3"><circle cx="241.5" cy="206" r="22" class="fa"/><circle cx="241.5" cy="206" r="8" fill="#fff"/><circle cx="217" cy="172" r="6" class="fa2"/><circle cx="266" cy="240" r="6" class="fa2"/></g>
+    <g class="lay t4"><circle cx="324.5" cy="206" r="22" class="fa"/><circle cx="324.5" cy="206" r="8" fill="#fff"/><circle cx="300" cy="172" r="6" class="fa2"/><circle cx="349" cy="240" r="6" class="fa2"/></g>
+    <g class="tframe"><rect x="34" y="128" width="83" height="156" rx="4" class="frame-box"/><rect x="34" y="128" width="83" height="156" rx="4" fill="url(#mesh-tp)"/>
+      <g class="tsq"><rect x="28" y="138" width="95" height="8" rx="3" class="fa"/></g></g>
+    <g class="dim"><path d="M34 318H366M34 310V326M366 310V326"/><text x="200" y="346" text-anchor="middle">fabric by the metre</text></g>
+  {% elif v.slug == "sublimation" %}
+    <defs>
+      <linearGradient id="g-sub" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a)"/><stop offset=".45" stop-color="#9b7bff"/><stop offset=".75" stop-color="#ff6fb1"/><stop offset="1" stop-color="#ffc83d"/></linearGradient>
+      <clipPath id="c-sub"><circle cx="200" cy="200" r="52"/></clipPath>
+    </defs>
+    <path class="shirt" d="M150 62Q200 100 250 62L300 78 348 128 312 168 285 150V350Q200 358 115 350V150L88 168 52 128 100 78Z"/>
+    <g class="photo"><circle cx="200" cy="200" r="52" fill="url(#g-sub)"/>
+      <g clip-path="url(#c-sub)"><circle cx="222" cy="182" r="10" fill="#fff6cf"/><path d="M140 256 176 208 196 230 222 196 266 256Z" fill="#0b3d66" opacity=".85"/><path d="M140 256 162 232 182 250 204 226 266 256Z" fill="#082a47"/></g></g>
+    <g class="paper"><rect x="132" y="132" width="136" height="136" rx="4" class="paper-s"/><circle cx="200" cy="200" r="48" fill="url(#g-sub)" opacity=".35"/></g>
+    {% include "website/_press.html" %}
+  {% elif v.slug == "heat-transfer" %}
+    <path class="shirt dark" d="M150 62Q200 100 250 62L300 78 348 128 312 168 285 150V350Q200 358 115 350V150L88 168 52 128 100 78Z"/>
+    <g class="art"><text x="200" y="180" text-anchor="middle" class="ht-name">MEHRAN</text><text x="200" y="262" text-anchor="middle" class="ht-num">10</text></g>
+    <g class="sheet"><rect x="138" y="146" width="124" height="134" rx="4" class="sheet-s"/>
+      <g class="sheet-art"><text x="200" y="180" text-anchor="middle" class="ht-name">MEHRAN</text><text x="200" y="262" text-anchor="middle" class="ht-num">10</text></g></g>
+    {% include "website/_press.html" %}
+  {% else %}
+    <path class="shirt dark" d="M150 62Q200 100 250 62L300 78 348 128 312 168 285 150V350Q200 358 115 350V150L88 168 52 128 100 78Z"/>
+    <g class="art">{% include "website/_dtf_art.html" %}</g>
+    <g class="film"><rect x="132" y="132" width="136" height="136" rx="4" class="film-s"/><g class="film-art">{% include "website/_dtf_art.html" %}</g><path d="M140 252 252 140" class="film-shine"/></g>
+    {% include "website/_press.html" %}
+    <g class="spark"><path d="M128 150l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/><path d="M276 236l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/><path d="M262 142l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z"/></g>
+  {% endif %}
+  </svg>
+  {% for c in v.chips %}<span class="vis-chip c{{ forloop.counter }}" aria-hidden="true">{{ c }}</span>{% endfor %}
+  <span class="vis-badge" aria-hidden="true"><img src="{% static 'erp/icons/color/'|add:v.icon|add:'.svg' %}" alt=""></span>
+</div>

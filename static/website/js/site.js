@@ -1,4 +1,4 @@
-// Mehran Prints – public website: menu, animations, technique explorer, FAQ, enquiry form, hero video.
+// Mehran Prints – public website: menu, animations, method pictures, method finder, step player, FAQ, enquiry form, hero video.
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -10,7 +10,7 @@
 
   // ---------------------------------------------------------------- header, progress bar, back-to-top, active menu link
   const nav = $(".nav"), bar = $(".progress span"), toTop = $(".to-top"), hero = $(".hero");
-  const sections = $$("main section[id]"), links = $$(".menu a[href^='#']");
+  const sections = $$("main section[id]"), links = $$(".menu > a[href^='#'], .subnav a[href^='#']");
   const onScroll = () => {
     const y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight;
     // transparent while over the hero, white once the hero has scrolled up under the header
@@ -26,11 +26,23 @@
 
   // phone menu
   const toggle = $(".nav-toggle"), menu = $("#menu");
+  const closeMenu = () => { toggle.setAttribute("aria-expanded", "false"); menu.classList.remove("open"); nav.classList.remove("open-menu"); setSub(false); };
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
-    toggle.setAttribute("aria-expanded", open); menu.classList.toggle("open", open); nav.classList.toggle("open-menu", open);
+    if (!open) return closeMenu();
+    toggle.setAttribute("aria-expanded", "true"); menu.classList.add("open"); nav.classList.add("open-menu");
   });
-  menu.addEventListener("click", (e) => { if (e.target.closest("a")) { toggle.setAttribute("aria-expanded", "false"); menu.classList.remove("open"); nav.classList.remove("open-menu"); } });
+  menu.addEventListener("click", (e) => { if (e.target.closest("a")) closeMenu(); });
+
+  // Services dropdown: hover on desktop, tap / Enter anywhere; Escape and outside clicks close it
+  const sub = $(".has-sub"), subBtn = $(".sub-btn");
+  function setSub(open) { if (!sub) return; sub.classList.toggle("open", open); subBtn.setAttribute("aria-expanded", open); }
+  if (sub) {
+    subBtn.addEventListener("click", () => setSub(!sub.classList.contains("open")));
+    document.addEventListener("click", (e) => { if (!sub.contains(e.target)) setSub(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sub.classList.contains("open")) { setSub(false); subBtn.focus(); } });
+    sub.addEventListener("focusout", (e) => { if (!sub.contains(e.relatedTarget) && innerWidth > 900) setSub(false); });
+  }
 
   // ---------------------------------------------------------------- reveal on scroll
   const reveals = $$(".reveal");
@@ -67,22 +79,135 @@
     }, 2400);
   }
 
-  // ---------------------------------------------------------------- technique explorer (tabs, arrow keys)
-  const tabs = $$(".tab");
-  const showTab = (t, focus) => {
-    tabs.forEach((x) => { const on = x === t; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
-      const p = document.getElementById(x.getAttribute("aria-controls")); p.hidden = !on; p.classList.toggle("on", on); });
-    if (focus) t.focus();
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener("click", () => showTab(t));
-    t.addEventListener("keydown", (e) => {
-      const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      if (k) { e.preventDefault(); showTab(tabs[(i + k + tabs.length) % tabs.length], true); }
-      if (e.key === "Home") { e.preventDefault(); showTab(tabs[0], true); }
-      if (e.key === "End") { e.preventDefault(); showTab(tabs[tabs.length - 1], true); }
+  // ---------------------------------------------------------------- method pictures play only while on screen
+  const pics = $$(".vis");
+  if ("IntersectionObserver" in window && !REDUCE) {
+    const po = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle("play", e.isIntersecting)), { threshold: 0.35 });
+    pics.forEach((v) => po.observe(v));
+  }
+
+  // ---------------------------------------------------------------- compare table: highlight the column under the pointer
+  $$(".compare").forEach((t) => {
+    t.addEventListener("mouseover", (e) => {
+      const c = e.target.closest("[data-col]"); const col = c && c.dataset.col;
+      $$("[data-col]", t).forEach((x) => x.classList.toggle("hov", !!col && x.dataset.col === col));
     });
+    t.addEventListener("mouseleave", () => $$(".hov", t).forEach((x) => x.classList.remove("hov")));
   });
+
+  // ---------------------------------------------------------------- step player ("How it works" on a method's page)
+  const stepper = $(".stepper");
+  if (stepper) {
+    const items = $$(".st", stepper), show = $(".st-show", stepper), playBtn = $(".st-play", stepper);
+    let cur = 0, timer = null, playing = !REDUCE, seen = false;
+    const go = (i) => {
+      cur = (i + items.length) % items.length;
+      items.forEach((li, k) => { li.classList.toggle("on", k === cur); const b = $(".st-btn", li); if (k === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+      const li = items[cur];
+      $(".st-big", show).textContent = String(cur + 1).padStart(2, "0");
+      $(".st-title", show).textContent = $(".st-btn b", li).textContent;
+      $(".st-desc", show).textContent = $(".st-text", li).textContent;
+      show.classList.remove("swap"); void show.offsetWidth; show.classList.add("swap");
+      // restart this step's progress bar
+      const bar = $(".st-prog i", li); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";
+      schedule();
+    };
+    const schedule = () => { clearTimeout(timer); if (playing && seen) timer = setTimeout(() => go(cur + 1), 5000); };
+    const setPlay = (p) => {
+      playing = p; stepper.classList.toggle("run", p && seen);
+      playBtn.textContent = p ? "Pause" : "Play"; playBtn.setAttribute("aria-label", p ? "Pause the steps" : "Play the steps");
+      if (p) go(cur); else clearTimeout(timer);
+    };
+    items.forEach((li, k) => $(".st-btn", li).addEventListener("click", () => { setPlay(false); go(k); }));
+    $(".st-prev", stepper).addEventListener("click", () => { setPlay(false); go(cur - 1); });
+    $(".st-next", stepper).addEventListener("click", () => { setPlay(false); go(cur + 1); });
+    playBtn.addEventListener("click", () => setPlay(!playing));
+    if (REDUCE) setPlay(false);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => {
+        seen = e.isIntersecting;
+        if (seen && playing) { stepper.classList.add("run"); go(cur); } else { clearTimeout(timer); stepper.classList.remove("run"); }
+      }, { threshold: 0.4 }).observe(stepper);
+    }
+  }
+
+  // ---------------------------------------------------------------- method finder: six questions → best method, live
+  const finder = $(".finder");
+  if (finder) {
+    const Q = JSON.parse($("#finder-q").textContent), M = JSON.parse($("#finder-m").textContent);
+    const bySlug = Object.fromEntries(M.map((m) => [m.slug, m]));
+    const current = finder.dataset.current, list = $(".fr-list", finder), match = $(".fr-match", finder);
+    const answers = () => Q.map((q) => { const r = $(`input[name="f-${q.key}"]:checked`, finder); return r && { q, o: q.opts.find((o) => o.key === r.value) }; }).filter(Boolean);
+    let top = null, picked = [];
+
+    function score() {
+      picked = answers();
+      $$(".fq-q", finder).forEach((f, i) => f.classList.toggle("done", !!$("input:checked", f)));
+      $(".fr-count", finder).textContent = `${picked.length} of ${Q.length} answered`;
+      $(".fr-bar", finder).style.setProperty("--p", picked.length / Q.length);
+      const res = M.map((m, i) => {
+        let s = 0, out = "", pros = [], cons = [];
+        picked.forEach(({ o }) => {
+          const v = o.pts[m.slug];
+          if (typeof v === "string") out = out || v;
+          else if (v >= 2 && o.pro) pros.push(o.pro);
+          else if (v < 0 && o.con) cons.push(o.con);
+          if (typeof v === "number") s += v;
+        });
+        return { m, i, s, out, pros, cons };
+      });
+      const ok = res.filter((r) => !r.out).sort((a, b) => b.s - a.s || a.i - b.i);
+      const ranked = ok.concat(res.filter((r) => r.out));
+      const hi = ok.length ? ok[0].s : 0, lo = ok.length ? Math.min(...ok.map((r) => r.s)) : 0;
+
+      // re-order the list with a little slide (FLIP)
+      const first = new Map($$("li", list).map((li) => [li, li.getBoundingClientRect().top]));
+      ranked.forEach((r, k) => {
+        const li = $(`li[data-slug="${r.m.slug}"]`, list); list.appendChild(li);
+        const w = r.out ? 100 : (hi === lo ? 100 : 18 + 82 * (r.s - lo) / (hi - lo));
+        li.style.setProperty("--w", (picked.length ? w : 0) + "%");
+        li.classList.toggle("out", !!r.out && picked.length > 0); li.classList.toggle("top", k === 0 && picked.length > 0);
+        li.classList.toggle("cur", r.m.slug === current);
+        $(".fr-l-tag", li).textContent = !picked.length ? "–" : r.out ? "Not suitable" : k === 0 ? "Best match" : r.s >= hi - 2 ? "Good fit" : r.s >= hi - 5 ? "Possible" : "Less suited";
+      });
+      if (!REDUCE) $$("li", list).forEach((li) => {
+        const d = first.get(li) - li.getBoundingClientRect().top;
+        if (d) li.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.7,.2,1)" });
+      });
+
+      $(".fr-empty", finder).hidden = picked.length > 0; match.hidden = !picked.length;
+      if (!picked.length) { top = null; return; }
+      const best = ok[0]; top = best.m;
+      match.style.setProperty("--a", top.accent);
+      const ico = $(".fr-ico img", match); ico.src = top.icon;
+      $(".fr-label", match).textContent = picked.length < 3 ? "Best match so far" : "Best match";
+      $(".fr-name", match).textContent = top.name;
+      const why = $(".fr-why", match); why.innerHTML = "";
+      const add = (cls, text) => { const li = document.createElement("li"); li.className = cls; li.textContent = text; why.appendChild(li); };
+      best.pros.slice(0, 4).forEach((t) => add("pro", t)); best.cons.slice(0, 2).forEach((t) => add("con", t));
+      if (!best.pros.length && !best.cons.length) add("pro", "A good all-round choice for these answers");
+      if (picked.length < Q.length) add("con", `Answer ${Q.length - picked.length} more for a sharper match`);
+      const here = $(".fr-here", match);
+      if (current && bySlug[current]) {
+        const me = res.find((r) => r.m.slug === current);
+        here.hidden = false; here.classList.toggle("good", top.slug === current);
+        here.textContent = top.slug === current ? `✓ ${bySlug[current].name} is a great fit for this order.`
+          : me.out ? `${me.out} – for this order, ${top.ask} suits better.` : `For this order, ${top.ask} may suit better than ${bySlug[current].ask}.`;
+      } else here.hidden = true;
+      const ask = $(".fr-ask", match); ask.dataset.tech = top.db; ask.textContent = `Get a quote for ${top.ask}`;
+      const more = $(".fr-more", match); more.href = top.url; more.textContent = `About ${top.ask}`; more.hidden = top.slug === current;
+    }
+    finder.addEventListener("change", score);
+    $(".fr-reset", finder).addEventListener("click", () => { $$("input:checked", finder).forEach((r) => (r.checked = false)); score(); $(".fq input", finder).focus(); });
+    // "Get a quote": tick the method in the form and note the answers in the message
+    $(".fr-ask", finder).addEventListener("click", () => {
+      const msg = $(".enq-form textarea[name=message]"); if (!msg || !picked.length) return;
+      const line = "Method finder: " + picked.map(({ o }) => o.label).join(" · ");
+      const rest = msg.value.split("\n").filter((l) => !l.startsWith("Method finder:")).join("\n").trim();
+      msg.value = (line + (rest ? "\n" + rest : "")).slice(0, 1500); msg.dispatchEvent(new Event("input"));
+    });
+    score();
+  }
 
   // ---------------------------------------------------------------- FAQ: smooth open / close, one at a time
   $$(".faq details").forEach((d) => {
@@ -226,10 +351,11 @@
   // ---------------------------------------------------------------- hero video: autoplays muted; pause button; data saver
   const video = hero && $(".hero-video", hero);
   if (!video) return;
-  const btn = $(".hero-pause", hero), source = $("source", video);
+  const btn = $(".hero-pause", hero);
   const noVideo = () => { hero.classList.add("no-video"); btn.hidden = true; };
-  if (navigator.connection && navigator.connection.saveData) { source.removeAttribute("src"); video.load(); noVideo(); return; }
-  source.addEventListener("error", noVideo);          // no hero.mp4 yet → animated brand gradient instead
+  if (navigator.connection && navigator.connection.saveData) { $$("source", video).forEach((x) => x.remove()); video.load(); noVideo(); return; }
+  const sources = $$("source", video);
+  sources[sources.length - 1].addEventListener("error", noVideo);   // no clip at all → animated brand gradient instead
   video.addEventListener("error", noVideo);
   let userPaused = REDUCE;
   const setBtn = () => { btn.classList.toggle("paused", video.paused); btn.setAttribute("aria-label", video.paused ? "Play background video" : "Pause background video"); };

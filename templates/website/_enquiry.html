@@ -1,0 +1,77 @@
+{% load static %}
+<section class="sec sec-navy" id="enquiry">
+  <div class="wrap enq">
+    <div class="enq-pitch reveal">
+      <p class="eyebrow">Get a quotation</p>
+      {% if t %}<h2>Get a quote for {{ t.ask }}</h2>
+      <p>Tell us the garment, a rough quantity and send a picture of the design. We'll confirm that {{ t.ask }} is the right
+        method for it – or suggest a better one – and price it. We reply on WhatsApp or email.</p>
+      {% else %}<h2>Tell us what you need – we'll price it</h2>
+      <p>Send the garment, the printing method and a rough quantity. A picture of the design helps us quote faster.
+        We reply on WhatsApp or email.</p>{% endif %}
+      <ul class="ticks"><li>No obligation – a quotation is free</li><li>Sample before bulk</li><li>Rate per piece, screens and delivery time, all in writing</li></ul>
+      {% if wa %}<p class="enq-or">Prefer to chat? <a href="{{ wa }}" target="_blank" rel="noopener">WhatsApp {{ bp.phone }}</a></p>{% endif %}
+    </div>
+
+    <div class="enq-card reveal" style="--d:1">
+      <div class="enq-done"{% if not sent %} hidden{% endif %} tabindex="-1">
+        <svg class="tick-draw" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+        <h3>Thank you – we've got your enquiry</h3>
+        <p>Your reference is <b class="enq-ref">{{ sent }}</b>. We'll get back to you with a quotation soon.</p>
+        <p class="enq-art-fail"{% if not art_failed %} hidden{% endif %}>We couldn't receive the design picture – please send it on WhatsApp{% if bp.phone %} to {{ bp.phone }}{% endif %}.</p>
+        <button type="button" class="btn btn-blue enq-again">Send another enquiry</button>
+      </div>
+
+      <form class="enq-form" method="post" action="{% url 'site_enquiry' %}" enctype="multipart/form-data" novalidate{% if sent %} hidden{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="ts" value="{{ form_token }}">
+        <input type="hidden" name="from" value="{{ form_from }}">
+        <div class="hp" aria-hidden="true"><label>Leave this empty <input name="nickname" tabindex="-1" autocomplete="off"></label></div>
+        <p class="form-err" role="alert"{% if not errors.form %} hidden{% endif %}>{{ errors.form }}</p>
+
+        <fieldset class="f-chips">
+          <legend>What are we printing on? <em>*</em></legend>
+          <div class="chips">{% for p in form_products %}<label class="chip"><input type="radio" name="product" value="{{ p.pk }}" data-name="{{ p.name }}"{% if post.product == p.pk|stringformat:'s' %} checked{% endif %} required><span>{% if p.icon %}<img src="{% static 'erp/icons/color/'|add:p.icon|add:'.svg' %}" alt="">{% endif %}{{ p.name }}</span></label>{% endfor %}</div>
+          <small class="f-err" data-for="product">{{ errors.product }}</small>
+        </fieldset>
+
+        <fieldset class="f-chips">
+          <legend>Printing method</legend>
+          <div class="chips">{% for x in form_techniques %}<label class="chip"><input type="radio" name="technique" value="{{ x.pk }}" data-name="{{ x.name }}"{% if tech_checked == x.pk|stringformat:'s' %} checked{% endif %}><span>{{ x.name }}</span></label>{% endfor %}<label class="chip"><input type="radio" name="technique" value=""{% if not tech_checked %} checked{% endif %}><span>Not sure – advise me</span></label></div>
+        </fieldset>
+
+        <div class="f-row">
+          <label class="f"><span>Quantity (pieces) <em>*</em></span><input name="qty" inputmode="numeric" placeholder="e.g. 5,000" value="{{ post.qty }}" required autocomplete="off">
+            <span class="qty-quick"><button type="button" data-q="500">500</button><button type="button" data-q="1,000">1,000</button><button type="button" data-q="5,000">5,000</button><button type="button" data-q="10,000">10,000+</button></span>
+            <small class="f-err" data-for="qty">{{ errors.qty }}</small></label>
+          <label class="f"><span>Needed by</span><input type="date" name="required_by" min="{{ today|date:'Y-m-d' }}" value="{{ post.required_by }}">
+            <small class="f-err" data-for="required_by">{{ errors.required_by }}</small></label>
+        </div>
+
+        <div class="drop" tabindex="0" role="button" aria-label="Attach a picture of the design">
+          <input type="file" name="artwork" accept="image/*" hidden>
+          <div class="drop-empty"><img src="{% static 'erp/icons/color/design.svg' %}" alt=""><b>Add a picture of the design</b><span>Drag it here, or tap to choose · JPG / PNG</span></div>
+          <div class="drop-full" hidden><img class="drop-prev" alt="Design preview"><span class="drop-name"></span><button type="button" class="drop-x" aria-label="Remove picture">✕</button></div>
+        </div>
+        <small class="f-err" data-for="artwork">{{ errors.artwork }}</small>
+
+        <div class="f-row">
+          <label class="f"><span>Your name <em>*</em></span><input name="name" autocomplete="name" value="{{ post.name }}" required>
+            <small class="f-err" data-for="name">{{ errors.name }}</small></label>
+          <label class="f"><span>Company</span><input name="company" autocomplete="organization" value="{{ post.company }}"></label>
+        </div>
+        <div class="f-row">
+          <label class="f"><span>WhatsApp / phone <em>*</em></span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0300 1234567" value="{{ post.phone }}" required>
+            <small class="f-err" data-for="phone">{{ errors.phone }}</small></label>
+          <label class="f"><span>Email</span><input name="email" type="email" autocomplete="email" value="{{ post.email }}">
+            <small class="f-err" data-for="email">{{ errors.email }}</small></label>
+        </div>
+        <label class="f"><span>City</span><input name="city" autocomplete="address-level2" value="{{ post.city }}"></label>
+        <label class="f"><span>Anything else? <small class="count" data-max="1500"></small></span><textarea name="message" rows="3" maxlength="1500" placeholder="Colours, print size and position, fabric…">{{ post.message }}</textarea></label>
+
+        <button class="btn btn-green btn-wide shine send" type="submit"><span class="send-t">Send enquiry</span><span class="spin" aria-hidden="true"></span></button>
+        <p class="fine">We only use your details to reply to this enquiry.</p>
+      </form>
+    </div>
+  </div>
+</section>

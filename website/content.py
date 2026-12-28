@@ -1,0 +1,248 @@
+"""Website text in one place: edit here to change what the homepage and the technique pages say.
+
+Each technique has its own page at /services/<slug>/. "db" is the printing method's name in the ERP
+(Master data → Techniques) so the enquiry form can pre-select it.
+"""
+
+TECHNIQUES = [
+    {
+        "slug": "screen-printing", "chips": ["Bulk orders", "Wash-durable"],
+        "vis": "Animation: a design printed one colour at a time, each colour through its own screen.", "db": "Machine Screen Printing", "name": "Machine screen printing", "short": "Screen printing",
+        "ask": "machine screen printing", "icon": "screens", "accent": "#2f8cff", "accent2": "#0d2f7a",
+        "seo_title": "Machine Screen Printing in Karachi – Bulk Garment Printing",
+        "seo_desc": "Bulk machine screen printing on T-shirts, hoodies and garments in Karachi. Bright, durable multi-colour "
+                    "prints, screens made in-house, sample before bulk. 20+ years of fabric printing.",
+        "tagline": "Bold, consistent colour for bulk orders.",
+        "intro": "Screen printing pushes ink through a fine mesh screen – one screen for each colour – onto your garment. "
+                 "On our machines every piece gets the same pressure and alignment, so the thousandth print matches the first. "
+                 "It's the go-to method for bulk orders with solid colours, logos and text.",
+        "steps": [("Colour separation", "Your artwork is split into one layer per colour."),
+                  ("Screens made in-house", "Each colour layer is exposed onto its own mesh screen."),
+                  ("Sample & approval", "We print a sample on your fabric for you to approve."),
+                  ("Machine production", "The order is printed and cured on our machines, lot by lot."),
+                  ("Check & deliver", "Pieces are quality checked, counted and delivered with a challan.")],
+        "best_for": ["Bulk orders", "Logos, text and solid colours", "Brand and promotional garments", "One design across many sizes"],
+        "works_on": ["Cotton", "Cotton-poly blends", "Fleece", "Light and dark garments"],
+        "finish": "Bright, opaque colour that stands up to washing",
+        "strengths": ["Lowest cost per piece on large runs", "Very durable – made for repeated washing",
+                      "Strong, opaque colour, even on dark garments", "The same result across the whole order"],
+        "good_to_know": ["Each colour needs its own screen, so very small runs cost more per piece",
+                         "Photos and smooth gradients usually suit sublimation or DTF better"],
+        "faq": [("How many colours can you screen print?",
+                 "Each colour is printed with its own screen. Send your design and we'll confirm the colours and screens on your quotation."),
+                ("Why is there a screen charge?",
+                 "Screens are made once for your design and used for the whole run. That's the one-time screen / setup charge on your quotation."),
+                ("Can you screen print on dark garments?",
+                 "Yes – screen printing gives strong, opaque colour on dark fabric.")],
+        "facts": {"colours": "Solid colours, one screen each", "quantity": "Large runs", "fabrics": "Cotton, blends, fleece",
+                  "dark": "Yes", "feel": "Slight ink layer", "setup": "Screen per colour"},
+    },
+    {
+        "slug": "table-printing", "chips": ["All-over prints", "By the metre"],
+        "vis": "Animation: a screen moving along the printing table, printing a repeat pattern on fabric.", "db": "Table Printing", "name": "Table printing", "short": "Table printing",
+        "ask": "table printing", "icon": "table", "accent": "#9b7bff", "accent2": "#3b2a8c",
+        "seo_title": "Table Printing in Karachi – All-Over & Fabric-by-the-Metre Printing",
+        "seo_desc": "Table printing for all-over designs, towels, cut panels and fabric by the metre in Karachi. "
+                    "Large-area screen printing before stitching, sample first. 20+ years of fabric printing.",
+        "tagline": "Large designs and fabric by the metre.",
+        "intro": "In table printing, fabric or cut pieces are laid out on long printing tables and printed screen by screen "
+                 "along the table. It handles large and all-over designs that won't fit a garment machine – and it's how "
+                 "fabric is printed by the metre, before cutting and stitching.",
+        "steps": [("Lay the fabric", "Fabric, panels or towels are laid flat and fixed along the table."),
+                  ("Line up the screens", "Each colour's screen is registered along the table."),
+                  ("Print colour by colour", "Colours are printed in turn down the length of the table."),
+                  ("Dry & cure", "The print is dried and cured so it lasts."),
+                  ("Check & deliver", "Checked, counted and delivered with a challan.")],
+        "best_for": ["All-over and oversized designs", "Fabric by the metre, before cutting", "Towels and home textiles",
+                     "Cut panels before stitching"],
+        "works_on": ["Fabric rolls and panels", "Towels", "Cut garment pieces", "Cotton and blends"],
+        "finish": "Even coverage over large areas",
+        "strengths": ["Prints areas too big for garment machines", "Ideal for printing before stitching",
+                      "Even repeat across long lengths of fabric"],
+        "good_to_know": ["Best planned together with your cutting and stitching schedule",
+                         "Photo-style designs may suit sublimation better"],
+        "faq": [("Can you print fabric before it is stitched?",
+                 "Yes – table printing is ideal for printing fabric or cut panels before they go to stitching."),
+                ("Can you print towels?",
+                 "Yes. Send the towel size, quantity and design for a quotation."),
+                ("How big can the print be?",
+                 "Table printing is made for large and all-over designs. Tell us the size you need and we'll confirm.")],
+        "facts": {"colours": "Solid colours, one screen each", "quantity": "Large areas & long lengths", "fabrics": "Fabric, towels, panels",
+                  "dark": "Ask us", "feel": "Slight ink layer", "setup": "Screen per colour"},
+    },
+    {
+        "slug": "sublimation", "chips": ["Unlimited colours", "No feel"],
+        "vis": "Animation: a heat press transferring a full-colour photo print from paper into polyester.", "db": "Sublimation", "name": "Sublimation", "short": "Sublimation",
+        "ask": "sublimation", "icon": "sublimation", "accent": "#38c6f4", "accent2": "#0b5c8a",
+        "seo_title": "Sublimation Printing in Karachi – Full-Colour Polyester Printing",
+        "seo_desc": "Sublimation printing in Karachi: photo-quality, full-colour and all-over prints on polyester that never "
+                    "crack or peel. Sportswear and polyester garments, sample before bulk.",
+        "tagline": "Photo-quality colour that becomes part of the fabric.",
+        "intro": "Sublimation prints your design onto special paper, then heat turns the ink into a gas that bonds into "
+                 "polyester fibres. The colour becomes part of the fabric itself – nothing sits on top, so there's "
+                 "nothing to crack, peel or feel.",
+        "steps": [("Print the transfer", "Your design is printed in full colour onto sublimation paper."),
+                  ("Position", "The paper is placed on the fabric or garment."),
+                  ("Heat & pressure", "Heat turns the ink into a gas that enters the polyester fibres."),
+                  ("Check & deliver", "Colour is checked, then pieces are counted and delivered.")],
+        "best_for": ["Photos and gradients", "Full-colour all-over designs", "Sportswear and polyester garments",
+                     "Unlimited colours"],
+        "works_on": ["Polyester", "Poly-rich blends", "White and light-coloured fabric"],
+        "finish": "Nothing to feel – soft, breathable, wash-fast colour",
+        "strengths": ["Unlimited colours and photographic detail", "Never cracks or peels",
+                      "Fabric stays soft and breathable", "Perfect for all-over prints"],
+        "good_to_know": ["Works on polyester – not on 100% cotton", "Needs white or light fabric – it can't print white"],
+        "faq": [("Can you sublimate on cotton?",
+                 "No – sublimation only bonds with polyester fibres. For cotton we'd suggest DTF or screen printing."),
+                ("Will the colours crack or peel?",
+                 "No. Sublimated colour is inside the fibre, so there's no layer to crack or peel. Ask for a sample to see it on your fabric."),
+                ("Can you sublimate on dark garments?",
+                 "Sublimation needs white or light fabric. For dark garments, DTF or screen printing work better.")],
+        "facts": {"colours": "Unlimited, photo quality", "quantity": "Any quantity", "fabrics": "Polyester, light colours",
+                  "dark": "No", "feel": "None – it's in the fibre", "setup": "Transfer paper"},
+    },
+    {
+        "slug": "heat-transfer", "chips": ["Names & numbers", "Sharp detail"],
+        "vis": "Animation: a heat press applying a name and number transfer to a dark shirt.", "db": "Heat Transfer", "name": "Heat transfer", "short": "Heat transfer",
+        "ask": "heat transfer", "icon": "heat", "accent": "#ff8a3d", "accent2": "#8a3a06",
+        "seo_title": "Heat Transfer Printing in Karachi – Logos, Labels, Names & Numbers",
+        "seo_desc": "Heat transfer printing in Karachi for logos, labels, names and numbers on garments and jackets. "
+                    "Sharp detail, short runs and add-ons, on light and dark fabric.",
+        "tagline": "Sharp detail, logos and labels on almost anything.",
+        "intro": "Heat transfer applies a ready-made print – a printed transfer, vinyl or label – to the garment with a heat "
+                 "press. It gives crisp edges and fine detail, and is ideal for logos, names and numbers, or for adding a "
+                 "small print to an existing order.",
+        "steps": [("Make the transfer", "Your design is printed or cut as a transfer."),
+                  ("Position", "Each transfer is placed exactly on the garment."),
+                  ("Press", "Pressed with the right heat, pressure and time for the fabric."),
+                  ("Peel & check", "The backing is peeled and every piece is checked.")],
+        "best_for": ["Small logos and labels", "Names and numbers", "Short runs and add-ons", "Fine detail and sharp edges"],
+        "works_on": ["Cotton, polyester and blends", "Dark and light garments", "Jackets and trousers"],
+        "finish": "Crisp edges with a smooth, slightly raised feel",
+        "strengths": ["Quick to set up for small quantities", "Sharp detail and clean edges",
+                      "Works on fabrics other methods find hard"],
+        "good_to_know": ["Large solid areas feel heavier than a screen print",
+                         "For big runs, screen printing is usually more economical"],
+        "faq": [("Can you add a different name or number to each piece?",
+                 "Yes – heat transfer suits personalised pieces. Send the list of names and numbers with your enquiry."),
+                ("Can you print on jackets?",
+                 "Yes, heat transfer works on many jacket fabrics. Tell us the jacket type and we'll confirm."),
+                ("Is heat transfer good for small quantities?",
+                 "Yes – it's quick to set up, so it suits short runs and add-ons.")],
+        "facts": {"colours": "Fine detail, set colours", "quantity": "Short runs & add-ons", "fabrics": "Most fabrics",
+                  "dark": "Yes", "feel": "Smooth, slightly raised", "setup": "Transfer per design"},
+    },
+    {
+        "slug": "dtf-printing", "chips": ["Any fabric", "No screens"],
+        "vis": "Animation: a full-colour film print pressed onto a dark shirt, then the film peeled away.", "db": "DTF Printing", "name": "DTF printing", "short": "DTF printing",
+        "ask": "DTF printing", "icon": "printer", "accent": "#ff6fb1", "accent2": "#8a1b55",
+        "seo_title": "DTF Printing in Karachi – Full-Colour Direct-to-Film Printing",
+        "seo_desc": "DTF (direct-to-film) printing in Karachi: full-colour designs on cotton, polyester and blends, light or "
+                    "dark garments – no screens needed. Ideal for small and medium runs.",
+        "tagline": "Full colour on any fabric, any colour – no screens.",
+        "intro": "DTF (direct-to-film) prints your design in full colour onto a special film, adds an adhesive powder, then "
+                 "heat-presses it onto the garment. You get the colour and detail of digital printing on cotton, "
+                 "polyester, blends, light and dark fabrics alike.",
+        "steps": [("Print on film", "The design is printed in full colour, with a white layer, onto film."),
+                  ("Powder & cure", "An adhesive powder is applied and cured onto the print."),
+                  ("Press", "The film is heat-pressed onto the garment."),
+                  ("Peel & check", "The film is peeled away and every print is checked.")],
+        "best_for": ["Detailed multi-colour artwork", "Small to medium runs", "Full-colour prints on dark garments",
+                     "Orders with mixed fabrics"],
+        "works_on": ["Cotton", "Polyester", "Blends", "Light and dark garments"],
+        "finish": "Vivid colour with a soft, flexible feel",
+        "strengths": ["No screens, so no screen charges", "Unlimited colours and gradients",
+                      "Works on almost any fabric", "Great for small and medium quantities"],
+        "good_to_know": ["On very large runs of simple designs, screen printing is usually cheaper per piece",
+                         "Large solid prints are more noticeable to the touch than sublimation"],
+        "faq": [("What does DTF stand for?",
+                 "Direct-to-film. The design is printed onto film and then transferred to the garment with heat and pressure."),
+                ("Is DTF good for dark garments?",
+                 "Yes – DTF prints a white layer under the colours, so they stay bright on dark fabric."),
+                ("DTF or screen printing?",
+                 "For many colours or smaller quantities, DTF. For large runs of simple, solid-colour designs, screen printing.")],
+        "facts": {"colours": "Unlimited, gradients", "quantity": "Small to medium", "fabrics": "Almost any fabric",
+                  "dark": "Yes", "feel": "Soft, flexible", "setup": "No screens"},
+    },
+]
+BY_SLUG = {t["slug"]: t for t in TECHNIQUES}
+
+COMPARE_ROWS = [("colours", "Colours & detail"), ("quantity", "Best for quantity"), ("fabrics", "Fabrics"),
+                ("dark", "Dark garments"), ("feel", "Feel"), ("setup", "Setup")]
+
+# "Which method suits my order?" – each answer adds points to the methods it suits (negative: less suited).
+# A text instead of points rules a method out, with that text as the reason. "pro" / "con" explain the result.
+S, T, U, H, D = "screen-printing", "table-printing", "sublimation", "heat-transfer", "dtf-printing"
+FINDER = [
+    {"key": "item", "q": "What are you printing on?", "opts": [
+        {"key": "garment", "label": "Garments", "pts": {S: 2, H: 1, D: 1, U: 1}, "pro": "Suits garments", "con": ""},
+        {"key": "fabric", "label": "Fabric or cut panels", "pts": {T: 4, U: 1, H: -3, D: -3},
+         "pro": "Prints fabric and panels before stitching", "con": "Not made for fabric by the metre"},
+        {"key": "towel", "label": "Towels", "pts": {T: 3, S: 1, H: -1, D: -1, U: -1}, "pro": "Suits towels",
+         "con": "Less suited to towels"}]},
+    {"key": "fabric", "q": "Which fabric?", "opts": [
+        {"key": "cotton", "label": "Cotton", "pts": {S: 2, D: 2, T: 1, H: 1, U: "Sublimation only works on polyester"},
+         "pro": "Works well on cotton", "con": ""},
+        {"key": "poly", "label": "Polyester", "pts": {U: 4, D: 1, H: 1}, "pro": "Made for polyester", "con": ""},
+        {"key": "blend", "label": "Blend", "pts": {D: 2, S: 1, H: 1, U: -1}, "pro": "Works on blends",
+         "con": "Colours come out softer on blends"},
+        {"key": "unsure", "label": "Not sure", "pts": {}, "pro": "", "con": ""}]},
+    {"key": "colour", "q": "Garment / fabric colour", "opts": [
+        {"key": "light", "label": "White or light", "pts": {U: 1}, "pro": "", "con": ""},
+        {"key": "dark", "label": "Dark", "pts": {D: 2, S: 1, H: 1, U: "Sublimation can't print on dark fabric"},
+         "pro": "Stays bright on dark fabric", "con": ""}]},
+    {"key": "design", "q": "What's the design like?", "opts": [
+        {"key": "solid", "label": "Logo or text, few colours", "pts": {S: 3, T: 2, H: 1},
+         "pro": "Great for logos and solid colours", "con": ""},
+        {"key": "multi", "label": "Many colours", "pts": {D: 3, U: 2}, "pro": "Handles many colours", "con": ""},
+        {"key": "photo", "label": "Photo or gradients", "pts": {U: 3, D: 3, S: -2, T: -2, H: -1},
+         "pro": "Handles photos and gradients", "con": "Photos and gradients are harder"}]},
+    {"key": "qty", "q": "How many pieces?", "opts": [
+        {"key": "small", "label": "Under 100", "pts": {H: 3, D: 3, U: 1, S: -2, T: -1},
+         "pro": "Quick to set up for a short run", "con": "Costs more per piece on short runs"},
+        {"key": "mid", "label": "100 – 1,000", "pts": {D: 2, S: 1, U: 1, H: 1, T: 1}, "pro": "Suits medium runs", "con": ""},
+        {"key": "big", "label": "1,000 or more", "pts": {S: 4, T: 2, U: 1, D: -1, H: -2},
+         "pro": "Economical on large runs", "con": "Less economical on large runs"}]},
+    {"key": "size", "q": "Print size", "opts": [
+        {"key": "small", "label": "Small – logo, label, name", "pts": {H: 3, D: 2, S: 1, T: -2},
+         "pro": "Ideal for small prints", "con": "Better for larger prints"},
+        {"key": "std", "label": "Front or back print", "pts": {S: 1, D: 1, U: 1}, "pro": "", "con": ""},
+        {"key": "all", "label": "Large or all-over", "pts": {T: 3, U: 3, S: -1, H: -3, D: -2},
+         "pro": "Covers large and all-over areas", "con": "Not made for all-over prints"}]},
+]
+
+PRODUCTS = [("tshirt", "T-shirts"), ("hoodie", "Hoodies"), ("trousers", "Trousers"), ("jacket", "Jackets"),
+            ("towel", "Towels"), ("fabric", "Fabric")]
+
+STEPS = [
+    ("design", "Send your design", "Share the artwork, garment, colours and quantity on WhatsApp or email."),
+    ("receipt", "Get a quotation", "A clear rate per piece, screen charges and delivery time."),
+    ("screens", "Screens & sample", "We make the screens in-house and print a sample on your fabric."),
+    ("approved", "You approve", "Check the sample. Comments? We adjust and re-sample until it is right."),
+    ("production", "Bulk production", "Your stock is printed on our machines, lot by lot, and tracked throughout."),
+    ("truck", "Checked & delivered", "Quality checked, counted and delivered with a challan."),
+]
+CHECKS = [("wash", "Wash fastness"), ("crack", "Crack test"), ("durability", "Durability"), ("feel", "Hand feel")]
+
+
+def general_faq(bp):
+    """Answers follow the terms printed on our quotations."""
+    return [
+        ("How do I get a quotation?",
+         "Fill in the form on this page or WhatsApp us with the garment, printing method, quantity and a picture of the "
+         "design. Your quotation shows the rate per piece, screen charges and the delivery time."),
+        ("Do you supply the garments or fabric?",
+         "Usually you send us your garments or fabric and we print them. Tell us if you need something different."),
+        ("Will I see a sample before bulk printing?",
+         "Yes. We print a sample on your fabric first. If you have comments, we adjust and re-sample until you approve it."),
+        ("How long does bulk printing take?",
+         "It depends on the design and the quantity. Your quotation states the delivery time, counted from sample approval "
+         "and receipt of your bulk stock."),
+        ("What are the payment terms?",
+         "Normally 50% advance and the balance on delivery. The terms are confirmed on your quotation."),
+        ("Where do I send my purchase order?",
+         f"Email your PO to {bp.email}." if bp.email else "Send your PO on WhatsApp or by email."),
+        ("What artwork should I send?",
+         "Any clear picture of the design is enough to get a quotation. For production we'll ask for the artwork file, "
+         "or our design team prepares the colour separations for you."),
+    ]

@@ -1,0 +1,87 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+<link rel="canonical" href="{{ canonical }}">
+<meta name="theme-color" content="#0d2f7a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ bp.name }}">
+<meta property="og:locale" content="en_PK">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:title" content="{% block og_title %}{% endblock %}">
+<meta property="og:description" content="{% block og_description %}{% endblock %}">
+<meta property="og:image" content="{{ og_image }}">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="{% static 'erp/img/favicon.png' %}">
+<link rel="apple-touch-icon" href="{% static 'erp/img/apple-touch-icon.png' %}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'website/css/site.css' %}">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{{ ld_json }}</script>
+</head>
+<body class="page-{{ page }}">
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="{{ bp.name }} – home"><img src="{% static 'website/img/logo.png' %}" alt="{{ bp.name }}" width="140" height="70"></a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="menu" class="menu" aria-label="Main">
+      <div class="has-sub">
+        <button type="button" class="sub-btn" aria-expanded="false" aria-controls="submenu">Services <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+        <div class="submenu" id="submenu">
+          <ul>
+            {% for x in techniques %}
+            <li><a href="{% url 'service' x.slug %}" style="--a:{{ x.accent }}"{% if page == x.slug %} aria-current="page"{% endif %}>
+              <span class="sub-ico"><img src="{% static 'erp/icons/color/'|add:x.icon|add:'.svg' %}" alt=""></span>
+              <span><b>{{ x.name }}</b><small>{{ x.tagline }}</small></span></a></li>
+            {% endfor %}
+          </ul>
+          <div class="sub-foot"><a href="{{ home_url }}#finder">Not sure? Try the method finder →</a><a href="{{ home_url }}#compare">Compare all five</a></div>
+        </div>
+      </div>
+      <a href="{{ home_url }}#process">How it works</a>
+      <a href="{{ home_url }}#finder">Which method?</a>
+      <a href="#faq">FAQ</a>
+      <a href="{{ home_url }}#contact">Contact</a>
+      <a class="btn btn-sm btn-green shine" href="#enquiry">Get a quotation</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-top">
+    <div class="foot-brand">
+      <b>{{ bp.name }}</b>
+      <p>{{ bp.tagline|default:"All kind of fabric printing" }}. 20+ years of export-quality printing for customers across Pakistan.</p>
+      {% if wa %}<a class="btn btn-sm btn-green" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}
+    </div>
+    <nav aria-label="Printing methods"><h2>Printing methods</h2>
+      <ul>{% for x in techniques %}<li><a href="{% url 'service' x.slug %}">{{ x.name }}</a></li>{% endfor %}</ul></nav>
+    <nav aria-label="Company"><h2>Mehran Prints</h2>
+      <ul><li><a href="/#process">How it works</a></li><li><a href="/#quality">Quality checks</a></li><li><a href="/#finder">Method finder</a></li>
+        <li><a href="/#compare">Compare methods</a></li><li><a href="/#faq">FAQ</a></li><li><a href="#enquiry">Get a quotation</a></li></ul></nav>
+  </div>
+  <div class="wrap foot-in">
+    <div>{% if bp.full_address %}Factory Address: {{ bp.full_address }}{% endif %}</div>
+    <div class="r">{% if bp.phone %}Contact / WhatsApp: {% if bp.whatsapp_link %}<a href="{{ bp.whatsapp_link }}">{{ bp.phone }}</a>{% else %}{{ bp.phone }}{% endif %}<br>{% endif %}
+      {% if bp.email %}Email: <a href="mailto:{{ bp.email }}">{{ bp.email }}</a>{% endif %}</div>
+  </div>
+  <div class="wrap foot-bottom"><span>© {{ year }} {{ bp.name }}. {{ bp.tagline }}.</span><a href="{% url 'login' %}" rel="nofollow">Staff login</a></div>
+</footer>
+
+<button class="to-top" type="button" aria-label="Back to top" hidden>↑</button>
+{% if wa %}<a class="wa-float" href="{{ wa }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">{% include "website/_wa.html" %}</a>{% endif %}
+<div class="toast" role="status" aria-live="polite" hidden></div>
+<script src="{% static 'website/js/site.js' %}" defer></script>
+</body>
+</html>

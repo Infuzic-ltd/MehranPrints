@@ -96,7 +96,7 @@ def save(d):
         name=who, contact_person=d["name"] if d["company"] else "", whatsapp=d["phone"][:20], city=d["city"],
         color=AVATAR_COLORS[Customer.objects.count() % len(AVATAR_COLORS)])
     notes = "\n".join(x for x in [
-        "Sent from the website.", f"Phone: +{d['phone']}", d["email"] and f"Email: {d['email']}",
+        "Sent from the website" + (f" ({d['page']} page)." if d.get("page") else "."), f"Phone: +{d['phone']}", d["email"] and f"Email: {d['email']}",
         d["city"] and f"City: {d['city']}", d["message"]] if x)
     e = Enquiry.objects.create(customer=customer, contact_person=d["name"], channel="website",
                                required_by=d["required_by"], notes=notes)

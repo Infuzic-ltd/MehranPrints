@@ -1,0 +1,10 @@
+<section class="sec" id="faq">
+  <div class="wrap faq-wrap">
+    <header class="sec-h reveal"><p class="eyebrow dark">FAQ</p><h2>{% if t %}{{ t.name }}: questions people ask{% else %}Questions people ask{% endif %}</h2></header>
+    <div class="faq">
+      {% for q, a in faq %}
+      <details class="reveal" style="--d:{{ forloop.counter0 }}"{% if forloop.first %} open{% endif %}><summary>{{ q }}<span class="pm" aria-hidden="true"></span></summary><div class="faq-a"><div><p>{{ a }}</p></div></div></details>
+      {% endfor %}
+    </div>
+  </div>
+</section>

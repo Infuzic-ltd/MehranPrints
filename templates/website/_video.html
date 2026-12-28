@@ -1,0 +1,5 @@
+{# Background clip for a hero. The browser plays the first clip that exists; with none, the animated gradient shows. #}
+<video class="hero-video" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+  {% for v in hero_videos %}<source src="{{ v }}" type="video/mp4">{% endfor %}
+</video>
+<div class="hero-shade"></div>

@@ -1,0 +1,106 @@
+{% extends "website/base.html" %}{% load static %}
+{% block title %}{{ t.seo_title }} · {{ bp.name }}{% endblock %}
+{% block description %}{{ t.seo_desc }}{% endblock %}
+{% block og_title %}{{ t.seo_title }} · {{ bp.name }}{% endblock %}
+{% block og_description %}{{ t.seo_desc }}{% endblock %}
+
+{% block content %}
+<div class="svc" style="--a:{{ t.accent }};--a2:{{ t.accent2 }}">
+  <!-- ======================= HERO ======================= -->
+  <section class="hero hero-sm" aria-labelledby="page-h">
+    {% include "website/_video.html" %}
+    <div class="wrap hero-in">
+      <nav class="crumbs enter" style="--d:0" aria-label="Breadcrumb"><ol>
+        <li><a href="/">Home</a></li><li><a href="/#services">Services</a></li><li aria-current="page">{{ t.name }}</li></ol></nav>
+      <p class="eyebrow enter" style="--d:1">Printing method 0{{ n }} · {{ bp.city|default:"Karachi" }}, Pakistan</p>
+      <h1 class="enter" id="page-h" style="--d:2">{{ t.name }}</h1>
+      <p class="lead enter" style="--d:3">{{ t.tagline }} Printed at our factory in {{ bp.city|default:"Karachi" }} for customers across Pakistan – sampled, approved by you and quality-checked before bulk delivery.</p>
+      <ul class="hero-badges enter" style="--d:4" aria-label="Highlights">{% for c in t.chips %}<li>{{ c }}</li>{% endfor %}<li>Sample before bulk</li><li><b>20+</b> years</li></ul>
+      <div class="hero-cta enter" style="--d:5">
+        <a class="btn btn-green shine" href="#enquiry">Get a quote for {{ t.ask }} <span class="arrow">→</span></a>
+        {% if wa %}<a class="btn btn-ghost" href="{{ wa }}" target="_blank" rel="noopener">{% include "website/_wa.html" %} WhatsApp us</a>{% endif %}
+      </div>
+    </div>
+    {% include "website/_pause.html" %}
+  </section>
+
+  <nav class="subnav" aria-label="On this page"><div class="wrap subnav-in">
+    <a href="#overview">Overview</a><a href="#how">How it works</a><a href="#best">Best for</a><a href="#finder">Right for me?</a>
+    <a href="#compare">Compare</a><a href="#faq">FAQ</a><a class="subnav-cta" href="#enquiry">Get a quote</a></div></nav>
+
+  <!-- ======================= what it is ======================= -->
+  <section class="sec" id="overview">
+    <div class="wrap ov">
+      <div class="reveal">
+        <p class="eyebrow dark">What it is</p>
+        <h2>What is {{ t.ask }}?</h2>
+        <p class="ov-intro">{{ t.intro }}</p>
+        <dl class="facts">{% for label, v in facts %}<div><dt>{{ label }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+      </div>
+      <div class="reveal" style="--d:1">{% include "website/_visual.html" with v=t %}</div>
+    </div>
+  </section>
+
+  <!-- ======================= how it works: step player ======================= -->
+  <section class="sec sec-tint" id="how">
+    <div class="wrap">
+      <header class="sec-h reveal"><p class="eyebrow dark">How it works</p><h2>How {{ t.ask }} works, step by step</h2></header>
+      <div class="stepper reveal">
+        <ol class="st-list">
+          {% for title, text in t.steps %}
+          <li class="st{% if forloop.first %} on{% endif %}"><button type="button" class="st-btn"{% if forloop.first %} aria-current="step"{% endif %}>
+            <span class="st-n">{{ forloop.counter }}</span><b>{{ title }}</b><span class="st-prog" aria-hidden="true"><i></i></span></button>
+            <p class="st-text">{{ text }}</p></li>
+          {% endfor %}
+        </ol>
+        <div class="st-stage">
+          <div class="st-show" aria-hidden="true"><span class="st-big">01</span><b class="st-title">{{ t.steps.0.0 }}</b><p class="st-desc">{{ t.steps.0.1 }}</p></div>
+          <div class="st-ctrl"><button type="button" class="st-prev" aria-label="Previous step">‹</button>
+            <button type="button" class="st-play" aria-label="Pause the steps">Pause</button>
+            <button type="button" class="st-next" aria-label="Next step">›</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= best for ======================= -->
+  <section class="sec" id="best">
+    <div class="wrap">
+      <header class="sec-h reveal"><p class="eyebrow dark">Best for</p><h2>When to choose {{ t.ask }}</h2></header>
+      <div class="best-grid">
+        <div class="b-card reveal"><img src="{% static 'erp/icons/color/approved.svg' %}" alt=""><h3>Best for</h3><ul>{% for b in t.best_for %}<li>{{ b }}</li>{% endfor %}</ul></div>
+        <div class="b-card reveal" style="--d:1"><img src="{% static 'erp/icons/color/fabric.svg' %}" alt=""><h3>Works on</h3><ul>{% for b in t.works_on %}<li>{{ b }}</li>{% endfor %}</ul></div>
+        <div class="b-card reveal" style="--d:2"><img src="{% static 'erp/icons/color/sparkles.svg' %}" alt=""><h3>Finish</h3><p>{{ t.finish }}</p></div>
+      </div>
+      <div class="pros">
+        <div class="pc pc-pro reveal"><h3>Strengths</h3><ul>{% for s in t.strengths %}<li>{{ s }}</li>{% endfor %}</ul></div>
+        <div class="pc pc-note reveal" style="--d:1"><h3>Good to know</h3><ul>{% for s in t.good_to_know %}<li>{{ s }}</li>{% endfor %}</ul></div>
+      </div>
+      <div class="products reveal">
+        <h3>We print on</h3>
+        <ul>{% for icon, name in products %}<li><a class="pick-prod" href="#enquiry" data-prod="{{ name }}"><img src="{% static 'erp/icons/color/'|add:icon|add:'.svg' %}" alt="">{{ name }}</a></li>{% endfor %}</ul>
+      </div>
+    </div>
+  </section>
+
+  {% include "website/_finder.html" %}
+  {% include "website/_compare.html" %}
+  {% include "website/_enquiry.html" %}
+  {% include "website/_faq.html" %}
+
+  <!-- ======================= other methods ======================= -->
+  <section class="sec sec-tint" id="more">
+    <div class="wrap">
+      <header class="sec-h reveal"><p class="eyebrow dark">More methods</p><h2>Other ways we print</h2></header>
+      <div class="others">
+        {% for x in others %}<a class="o-card reveal" style="--a:{{ x.accent }};--d:{{ forloop.counter0 }}" href="{% url 'service' x.slug %}">
+          <span class="o-ico"><img src="{% static 'erp/icons/color/'|add:x.icon|add:'.svg' %}" alt=""></span><b>{{ x.name }}</b><span>{{ x.tagline }}</span><em>Explore →</em></a>{% endfor %}
+      </div>
+      <div class="pn">
+        <a href="{% url 'service' prev.slug %}" rel="prev"><small>← Previous</small>{{ prev.name }}</a>
+        <a href="{% url 'service' next.slug %}" rel="next"><small>Next →</small>{{ next.name }}</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
