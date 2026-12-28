@@ -413,6 +413,33 @@ html:not(.js) .needs-js { display: none; }
 @keyframes ht-art { 0%, 58% { opacity: 0; } 59%, 94% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes dt-spark { 0%, 64% { opacity: 0; transform: scale(.2); } 72% { opacity: 1; transform: scale(1.15); } 82%, 100% { opacity: 0; transform: scale(.6); } }
 
+/* ---------- method photo with the animated drawing in its corner ---------- */
+.tech-media { position: relative; padding-bottom: 70px; }
+#overview { overflow: hidden; }
+.tech-photo { position: relative; margin: 0; aspect-ratio: 5 / 4; border-radius: 28px; overflow: hidden; background: var(--tint);
+  box-shadow: 0 40px 70px -34px color-mix(in srgb, var(--a) 70%, transparent); }
+.tech-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 6s var(--ease); }
+.tech-media:hover .tech-photo img { transform: scale(1.06); }
+.tech-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--a2) 45%, transparent), transparent 45%); }
+.tech-photo .vis-chip { z-index: 1; }
+.tech-photo .vis-chip.c1 { top: 18px; left: 18px; bottom: auto; right: auto; }
+.tech-photo .vis-chip.c2 { top: 64px; left: 18px; bottom: auto; right: auto; }
+.tech-inset { position: absolute; width: 48%; right: -5%; bottom: 0; }
+.flip .tech-inset { right: auto; left: -5%; }
+.tech-inset .vis { border: 6px solid #fff; border-radius: 26px; box-shadow: 0 24px 50px -20px rgba(13, 47, 122, .45); }
+.tech-inset .vis-badge { width: 46px; height: 46px; border-radius: 14px; top: -14px; right: 14px; }
+.tech-inset .vis-badge img { width: 28px; height: 28px; }
+
+/* ---------- scrolling photo band ---------- */
+.photo-strip { overflow: hidden; padding: 28px 0; background: var(--ink); }
+.ps-track { display: flex; gap: 14px; padding-right: 14px; width: max-content; animation: ticker 70s linear infinite; }
+.photo-strip:hover .ps-track { animation-play-state: paused; }
+.ps-item { position: relative; margin: 0; height: clamp(170px, 20vw, 250px); aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden; flex: none; }
+.ps-item img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; transition: transform .6s var(--ease); }
+.ps-item:hover img { transform: scale(1.08); }
+.ps-item figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 10px; color: #fff; font-size: 13px; font-weight: 600;
+  background: linear-gradient(to top, rgba(6, 18, 48, .8), transparent); opacity: .92; }
+
 /* ---------- method finder ---------- */
 .finder { display: grid; grid-template-columns: 1.15fr .85fr; gap: 26px; align-items: start; }
 .fq { display: grid; gap: 18px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 26px; }
@@ -607,7 +634,8 @@ html:not(.js) .stepper { grid-template-columns: 1fr; }
 @media (max-width: 1000px) {
   .tech-in, .ov, .finder, .stepper { grid-template-columns: 1fr; gap: 40px; }
   .tech.flip .tech-copy { order: 0; }
-  .tech-vis, .ov .vis { max-width: 440px; width: 100%; margin-inline: auto; }
+  .tech-vis { max-width: 600px; width: 100%; margin-inline: auto; }
+  .tech-inset { right: 0; } .flip .tech-inset { left: auto; right: 0; }
   .fr { position: static; }
   .tech-index { grid-template-columns: repeat(3, 1fr); }
   .others { grid-template-columns: repeat(2, 1fr); }
@@ -634,6 +662,8 @@ html:not(.js) .stepper { grid-template-columns: 1fr; }
   .vis-chip { font-size: 12.5px; padding: 7px 12px; }
   .vis-chip.c1 { left: 2%; } .vis-chip.c2 { right: 2%; }
   .vis-badge { width: 52px; height: 52px; right: 14px; } .vis-badge img { width: 32px; height: 32px; }
+  .tech-inset { width: 56%; } .tech-media { padding-bottom: 60px; }
+  .tech-photo .vis-chip.c2 { top: 56px; }
   .fq, .fr { padding: 20px 16px; }
   .fr-list li { grid-template-columns: 96px 1fr 78px; font-size: 12.5px; }
   .facts, .pros, .best-grid, .others { grid-template-columns: 1fr; }
@@ -657,4 +687,5 @@ html:not(.js) .stepper { grid-template-columns: 1fr; }
   .enter, .js .reveal { opacity: 1 !important; transform: none !important; }
   .tick-draw circle, .tick-draw path { stroke-dashoffset: 0; }
   .rot-words b { transform: none; opacity: 0; } .rot-words b.on { opacity: 1; }
+  .photo-strip { overflow-x: auto; }
 }

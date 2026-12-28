@@ -52,6 +52,6 @@
     <g class="spark"><path d="M128 150l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/><path d="M276 236l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/><path d="M262 142l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z"/></g>
   {% endif %}
   </svg>
-  {% for c in v.chips %}<span class="vis-chip c{{ forloop.counter }}" aria-hidden="true">{{ c }}</span>{% endfor %}
+  {% if not inset %}{% for c in v.chips %}<span class="vis-chip c{{ forloop.counter }}" aria-hidden="true">{{ c }}</span>{% endfor %}{% endif %}
   <span class="vis-badge" aria-hidden="true"><img src="{% static 'erp/icons/color/'|add:v.icon|add:'.svg' %}" alt=""></span>
 </div>

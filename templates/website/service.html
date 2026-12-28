@@ -37,7 +37,7 @@
         <p class="ov-intro">{{ t.intro }}</p>
         <dl class="facts">{% for label, v in facts %}<div><dt>{{ label }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
       </div>
-      <div class="reveal" style="--d:1">{% include "website/_visual.html" with v=t %}</div>
+      <div class="tech-vis reveal" style="--d:1">{% include "website/_media.html" with v=t %}</div>
     </div>
   </section>
 
@@ -83,6 +83,7 @@
     </div>
   </section>
 
+  {% include "website/_strip.html" %}
   {% include "website/_finder.html" %}
   {% include "website/_compare.html" %}
   {% include "website/_enquiry.html" %}

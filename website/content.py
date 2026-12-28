@@ -2,11 +2,19 @@
 
 Each technique has its own page at /services/<slug>/. "db" is the printing method's name in the ERP
 (Master data → Techniques) so the enquiry form can pre-select it.
+
+PHOTOS live in static/website/img/photos/. They are free stock photos from Pexels for now (pexels.com/license:
+free for commercial use, no credit needed). To use your own, save your photo over the file with the same name –
+e.g. screen-printing.jpg, strip-1.jpg – any size or shape works, around 1400 px wide is plenty. Then change the
+"photo_alt" / STRIP caption below if the picture shows something different.
+Sources: screen-printing 27893067, table-printing 34117503, sublimation 6525848, heat-transfer 33650428,
+dtf-printing 20042067, strip-1…10: 31112181, 27893026, 32641559, 31091544, 3966277, 31047132, 33650433, 31091541,
+27893032, 32048365 (www.pexels.com/photo/<number>/).
 """
 
 TECHNIQUES = [
     {
-        "slug": "screen-printing", "chips": ["Bulk orders", "Wash-durable"],
+        "slug": "screen-printing", "photo": "website/img/photos/screen-printing.jpg", "photo_alt": "Pulling ink across a screen with a squeegee", "photo_pos": "center 40%", "chips": ["Bulk orders", "Wash-durable"],
         "vis": "Animation: a design printed one colour at a time, each colour through its own screen.", "db": "Machine Screen Printing", "name": "Machine screen printing", "short": "Screen printing",
         "ask": "machine screen printing", "icon": "screens", "accent": "#2f8cff", "accent2": "#0d2f7a",
         "seo_title": "Machine Screen Printing in Karachi – Bulk Garment Printing",
@@ -38,7 +46,7 @@ TECHNIQUES = [
                   "dark": "Yes", "feel": "Slight ink layer", "setup": "Screen per colour"},
     },
     {
-        "slug": "table-printing", "chips": ["All-over prints", "By the metre"],
+        "slug": "table-printing", "photo": "website/img/photos/table-printing.jpg", "photo_alt": "Printing on a long printing table", "photo_pos": "center 55%", "chips": ["All-over prints", "By the metre"],
         "vis": "Animation: a screen moving along the printing table, printing a repeat pattern on fabric.", "db": "Table Printing", "name": "Table printing", "short": "Table printing",
         "ask": "table printing", "icon": "table", "accent": "#9b7bff", "accent2": "#3b2a8c",
         "seo_title": "Table Printing in Karachi – All-Over & Fabric-by-the-Metre Printing",
@@ -71,7 +79,7 @@ TECHNIQUES = [
                   "dark": "Ask us", "feel": "Slight ink layer", "setup": "Screen per colour"},
     },
     {
-        "slug": "sublimation", "chips": ["Unlimited colours", "No feel"],
+        "slug": "sublimation", "photo": "website/img/photos/sublimation.jpg", "photo_alt": "Printed fabric running through a roll printing machine", "photo_pos": "center 45%", "chips": ["Unlimited colours", "No feel"],
         "vis": "Animation: a heat press transferring a full-colour photo print from paper into polyester.", "db": "Sublimation", "name": "Sublimation", "short": "Sublimation",
         "ask": "sublimation", "icon": "sublimation", "accent": "#38c6f4", "accent2": "#0b5c8a",
         "seo_title": "Sublimation Printing in Karachi – Full-Colour Polyester Printing",
@@ -102,7 +110,7 @@ TECHNIQUES = [
                   "dark": "No", "feel": "None – it's in the fibre", "setup": "Transfer paper"},
     },
     {
-        "slug": "heat-transfer", "chips": ["Names & numbers", "Sharp detail"],
+        "slug": "heat-transfer", "photo": "website/img/photos/heat-transfer.jpg", "photo_alt": "Heat press with a printed T-shirt", "photo_pos": "35% 60%", "chips": ["Names & numbers", "Sharp detail"],
         "vis": "Animation: a heat press applying a name and number transfer to a dark shirt.", "db": "Heat Transfer", "name": "Heat transfer", "short": "Heat transfer",
         "ask": "heat transfer", "icon": "heat", "accent": "#ff8a3d", "accent2": "#8a3a06",
         "seo_title": "Heat Transfer Printing in Karachi – Logos, Labels, Names & Numbers",
@@ -133,7 +141,7 @@ TECHNIQUES = [
                   "dark": "Yes", "feel": "Smooth, slightly raised", "setup": "Transfer per design"},
     },
     {
-        "slug": "dtf-printing", "chips": ["Any fabric", "No screens"],
+        "slug": "dtf-printing", "photo": "website/img/photos/dtf-printing.jpg", "photo_alt": "Wide-format printer for digital transfers", "photo_pos": "center 60%", "chips": ["Any fabric", "No screens"],
         "vis": "Animation: a full-colour film print pressed onto a dark shirt, then the film peeled away.", "db": "DTF Printing", "name": "DTF printing", "short": "DTF printing",
         "ask": "DTF printing", "icon": "printer", "accent": "#ff6fb1", "accent2": "#8a1b55",
         "seo_title": "DTF Printing in Karachi – Full-Colour Direct-to-Film Printing",
@@ -209,6 +217,20 @@ FINDER = [
         {"key": "std", "label": "Front or back print", "pts": {S: 1, D: 1, U: 1}, "pro": "", "con": ""},
         {"key": "all", "label": "Large or all-over", "pts": {T: 3, U: 3, S: -1, H: -3, D: -2},
          "pro": "Covers large and all-over areas", "con": "Not made for all-over prints"}]},
+]
+
+# The scrolling photo band: (file in static/website/img/photos/, caption)
+STRIP = [
+    ("strip-1.jpg", "Finishing and packing on the factory floor"),
+    ("strip-2.jpg", "Screen printing by hand"),
+    ("strip-3.jpg", "Screens stacked and ready"),
+    ("strip-4.jpg", "Checking pieces before packing"),
+    ("strip-5.jpg", "Lining up a screen"),
+    ("strip-6.jpg", "Counting finished pieces"),
+    ("strip-7.jpg", "Printing a T-shirt run"),
+    ("strip-8.jpg", "Folding and quality control"),
+    ("strip-9.jpg", "Fabric laid out for production"),
+    ("strip-10.jpg", "Sorting finished goods"),
 ]
 
 PRODUCTS = [("tshirt", "T-shirts"), ("hoodie", "Hoodies"), ("trousers", "Trousers"), ("jacket", "Jackets"),

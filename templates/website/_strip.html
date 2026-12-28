@@ -1,0 +1,7 @@
+{% load static %}
+<section class="photo-strip" aria-label="Photos: fabric printing and production">
+  <div class="ps-track">
+    {% for f, cap in strip %}<figure class="ps-item"><img src="{% static 'website/img/photos/'|add:f %}" alt="{{ cap }}" loading="lazy" decoding="async"><figcaption>{{ cap }}</figcaption></figure>{% endfor %}
+    {% for f, cap in strip %}<figure class="ps-item" aria-hidden="true"><img src="{% static 'website/img/photos/'|add:f %}" alt="" loading="lazy" decoding="async"><figcaption>{{ cap }}</figcaption></figure>{% endfor %}
+  </div>
+</section>

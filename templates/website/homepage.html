@@ -73,10 +73,12 @@
           <a class="btn btn-line pick-tech" href="#enquiry" data-tech="{{ x.db }}">Get a quote</a>
         </div>
       </div>
-      <div class="tech-vis reveal" style="--d:1">{% include "website/_visual.html" with v=x %}</div>
+      <div class="tech-vis reveal" style="--d:1">{% include "website/_media.html" with v=x %}</div>
     </div>
   </section>
   {% endfor %}
+
+  {% include "website/_strip.html" %}
 
   <section class="sec sec-products" aria-label="What we print on">
     <div class="wrap products reveal">

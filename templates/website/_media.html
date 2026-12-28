@@ -1,0 +1,8 @@
+{% load static %}{# A method's photo, with its animated drawing tucked into the corner. v = the technique. #}
+<div class="tech-media">
+  <figure class="tech-photo">
+    <img src="{% static v.photo %}" alt="{{ v.photo_alt }}" loading="lazy" decoding="async" style="object-position:{{ v.photo_pos }}">
+    {% for c in v.chips %}<span class="vis-chip c{{ forloop.counter }}" aria-hidden="true">{{ c }}</span>{% endfor %}
+  </figure>
+  <div class="tech-inset">{% include "website/_visual.html" with v=v inset=True %}</div>
+</div>

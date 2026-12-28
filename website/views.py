@@ -21,7 +21,7 @@ from erp.models import ProductType, Technique
 from erp.models_finance import BusinessProfile
 
 from . import enquiry as enq
-from .content import BY_SLUG, CHECKS, COMPARE_ROWS, FINDER, PRODUCTS, STEPS, TECHNIQUES, general_faq
+from .content import BY_SLUG, CHECKS, COMPARE_ROWS, FINDER, PRODUCTS, STEPS, STRIP, TECHNIQUES, general_faq
 
 # ERP addresses search engines should stay out of (all of them need a login anyway)
 PRIVATE = ["admin", "accounts", "billing", "bills", "challan", "customers", "dashboard", "enquiry", "expenses", "invoices",
@@ -100,7 +100,7 @@ def _common(request, errors=None, post=None, preselect=None):
         tech_checked = str(match.pk) if match else ""
     return {
         "bp": bp, "wa": f"{bp.whatsapp_link}?text={quote(hello)}" if bp.whatsapp_link else "",
-        "techniques": TECHNIQUES, "products": PRODUCTS, "canonical": request.build_absolute_uri(request.path),
+        "techniques": TECHNIQUES, "products": PRODUCTS, "strip": STRIP, "canonical": request.build_absolute_uri(request.path),
         "og_image": request.build_absolute_uri(static("erp/img/logo-full.png")),
         "form_techniques": techniques, "form_products": ProductType.objects.filter(is_active=True),
         "tech_checked": tech_checked, "form_from": preselect["slug"] if preselect else "",
