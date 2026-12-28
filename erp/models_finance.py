@@ -53,11 +53,15 @@ class BusinessProfile(models.Model):
     @property
     def full_address(self):
         """Address for the footer band: adds the city and country when the address doesn't already say them."""
-        parts = [self.address.strip().rstrip(".,")]
-        for extra in (self.city, "Pakistan"):
-            if extra and extra.lower() not in parts[0].lower():
+        address = self.address.strip().rstrip(".,")
+        if not address:
+            return ""
+        parts = [p.strip() for p in address.split(",")]
+        for extra in (self.city.strip(), "Pakistan"):
+            # add it unless the address already ends with it ("North Karachi Industrial Area" still gets ", Karachi")
+            if extra and extra.lower() not in (p.lower() for p in parts[-2:]):
                 parts.append(extra)
-        return ", ".join(x for x in parts if x) + "." if parts[0] else ""
+        return ", ".join(p for p in parts if p) + "."
 
     @property
     def whatsapp_link(self):
