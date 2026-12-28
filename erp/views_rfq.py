@@ -58,7 +58,7 @@ def rfq_new(request):
     return render(request, "erp/rfq/new.html", {
         "customers": Customer.objects.all(), "products": ProductType.objects.filter(is_active=True),
         "techniques": Technique.objects.filter(is_active=True), "body_colors": BODY_COLORS, "positions": POSITIONS,
-        "channels": Enquiry.CHANNELS,
+        "channels": [c for c in Enquiry.CHANNELS if c[0] != "website"],  # website ones come in by themselves
     })
 
 

@@ -3,7 +3,6 @@ from django.urls import path
 from . import views, views_docno, views_finance as fin, views_payables as pay, views_pwa, views_reports as rep, views_quick, views_rfq, views_store as store, views_team
 
 urlpatterns = [
-    path("", views.home, name="home"),
     path("manifest.webmanifest", views_pwa.manifest, name="manifest"),
     path("sw.js", views_pwa.service_worker, name="service_worker"),
     path("offline/", views_pwa.offline, name="offline"),

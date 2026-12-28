@@ -9,5 +9,6 @@ admin.site.index_title = "Master data (machines, techniques, products, customers
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("", include("website.urls")),  # public homepage at "/" (staff are sent on to the ERP)
     path("", include("erp.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

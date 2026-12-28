@@ -59,15 +59,6 @@ def _team():
 # ==========================================================================
 # Manager screens
 # ==========================================================================
-def home(request):
-    from .access import first_screen, get_member
-
-    member = get_member(request.user)
-    if not member:
-        return redirect("login")
-    return redirect(first_screen(member))
-
-
 @require("dashboard")
 def dashboard(request):
     today = timezone.localdate()

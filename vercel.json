@@ -7,7 +7,7 @@
   "functions": {
     "mehran/wsgi.py": {
       "maxDuration": 60,
-      "excludeFiles": "{screenshots/**,media/**,staticfiles/**,*.sqlite3,mehran.png,README.md}"
+      "excludeFiles": "{screenshots/**,media/**,staticfiles/**,static/website/video/**,*.sqlite3,mehran.png,README.md}"
     }
   }
 }

@@ -529,7 +529,8 @@ def _next_no(model, field, prefix):
 class Enquiry(models.Model):
     STATUS = [("new", "New enquiry"), ("quoted", "Quotation sent"), ("accepted", "Accepted"),
               ("lost", "Lost"), ("converted", "Converted to jobs")]
-    CHANNELS = [("whatsapp", "WhatsApp"), ("email", "Email"), ("visit", "Office visit"), ("phone", "Phone call")]
+    CHANNELS = [("whatsapp", "WhatsApp"), ("email", "Email"), ("visit", "Office visit"), ("phone", "Phone call"),
+                ("website", "Website")]
 
     rfq_no = models.CharField(max_length=20, unique=True, editable=False)
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="enquiries")

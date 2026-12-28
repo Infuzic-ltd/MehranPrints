@@ -1,0 +1,270 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ bp.name }} · {{ bp.tagline|default:"All kind of fabric printing" }} in {{ bp.city|default:"Karachi" }}</title>
+<meta name="description" content="{{ bp.name }}, {{ bp.city|default:'Karachi' }}: machine screen printing, table printing, sublimation and heat transfer on T-shirts, hoodies, trousers, jackets, towels and fabric. Sample first, quality checked, delivered with a challan.">
+<meta name="theme-color" content="#0d2f7a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ bp.name }} · {{ bp.tagline|default:'All kind of fabric printing' }}">
+<meta property="og:description" content="Screen, table, sublimation and heat-transfer printing in {{ bp.city|default:'Karachi' }}. Send your design for a quotation.">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'erp/img/logo-full.png' %}">
+<link rel="icon" href="{% static 'erp/img/favicon.png' %}">
+<link rel="apple-touch-icon" href="{% static 'erp/img/apple-touch-icon.png' %}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'website/css/site.css' %}">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{{ ld_json }}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="{{ bp.name }} – home"><img src="{% static 'erp/img/logo-full.png' %}" alt="{{ bp.name }}" width="120" height="59"></a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="menu" class="menu">
+      <a href="#services">Services</a>
+      <a href="#process">How it works</a>
+      <a href="#quality">Quality</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn-sm btn-green shine" href="#enquiry">Get a quotation</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ======================= HERO: autoplay video ======================= -->
+  <section class="hero" aria-label="Introduction">
+    <video class="hero-video" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+      <source src="{{ hero_video }}">
+    </video>
+    <div class="hero-shade"></div>
+    <div class="wrap hero-in">
+      <p class="eyebrow enter" style="--d:0">Fabric printing · {{ bp.city|default:"Karachi" }}, Pakistan</p>
+      <h1 class="enter" style="--d:1">All kind of<br><span>fabric printing.</span></h1>
+      <p class="rotator enter" style="--d:2" aria-live="off">We do
+        <span class="rot-words" aria-label="screen printing, table printing, sublimation and heat transfer">
+          <b class="on">screen printing</b><b>table printing</b><b>sublimation</b><b>heat transfer</b>
+        </span></p>
+      <p class="lead enter" style="--d:3">On T-shirts, hoodies, trousers, jackets, towels and fabric –
+        sampled, approved by you and quality-checked before every bulk delivery.</p>
+      <div class="hero-cta enter" style="--d:4">
+        <a class="btn btn-green shine" href="#enquiry">Get a quotation <span class="arrow">→</span></a>
+        {% if wa %}<a class="btn btn-ghost" href="{{ wa }}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg>
+          WhatsApp us</a>{% endif %}
+      </div>
+    </div>
+    <a class="scroll-cue" href="#services" aria-label="Scroll to services"><span></span></a>
+    <button class="hero-pause" type="button" aria-label="Pause background video" hidden>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+    </button>
+  </section>
+
+  <!-- ======================= promise strip ======================= -->
+  <section class="strip" aria-label="Why work with us">
+    <div class="wrap strip-in">
+      <div class="reveal" style="--d:0"><img src="{% static 'erp/icons/color/screens.svg' %}" alt=""><span><b>Screens made in-house</b>No waiting on outside suppliers</span></div>
+      <div class="reveal" style="--d:1"><img src="{% static 'erp/icons/color/sample-send.svg' %}" alt=""><span><b>Sample before bulk</b>You approve before we print your order</span></div>
+      <div class="reveal" style="--d:2"><img src="{% static 'erp/icons/color/qc.svg' %}" alt=""><span><b>Every lot checked</b>Wash, crack, durability &amp; feel</span></div>
+      <div class="reveal" style="--d:3"><img src="{% static 'erp/icons/color/challan.svg' %}" alt=""><span><b>Counted &amp; documented</b>Delivered with a challan</span></div>
+    </div>
+  </section>
+
+  <!-- ======================= services: technique explorer ======================= -->
+  <section class="sec" id="services">
+    <div class="wrap">
+      <header class="sec-h reveal"><p class="eyebrow dark">Services</p><h2>Four ways to print – one team to get it right</h2>
+        <p>Pick a method to see what it's best for. Not sure? Tell us the garment and design – we'll suggest the best result for the price.</p></header>
+      <div class="explorer reveal">
+        <div class="tabs" role="tablist" aria-label="Printing methods">
+          {% for s in services %}
+          <button class="tab{% if forloop.first %} on{% endif %}" role="tab" id="tab-{{ s.key }}" aria-controls="panel-{{ s.key }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" {% if not forloop.first %}tabindex="-1"{% endif %}>
+            <img src="{% static 'erp/icons/color/'|add:s.icon|add:'.svg' %}" alt=""><span>{{ s.name }}</span></button>
+          {% endfor %}
+        </div>
+        {% for s in services %}
+        <div class="panel{% if forloop.first %} on{% endif %}" role="tabpanel" id="panel-{{ s.key }}" aria-labelledby="tab-{{ s.key }}" {% if not forloop.first %}hidden{% endif %}>
+          <div class="panel-ico"><img src="{% static 'erp/icons/color/'|add:s.icon|add:'.svg' %}" alt=""></div>
+          <h3>{{ s.name }}</h3>
+          <p class="panel-lead">{{ s.text }}</p>
+          <dl>
+            <div><dt>Best for</dt><dd>{{ s.best }}</dd></div>
+            <div><dt>Works on</dt><dd>{{ s.works }}</dd></div>
+            <div><dt>Finish</dt><dd>{{ s.finish }}</dd></div>
+          </dl>
+          <a class="btn btn-blue pick-tech" href="#enquiry" data-tech="{{ s.name }}">Ask for {{ s.name|lower }} <span class="arrow">→</span></a>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="products reveal">
+        <h3>We print on</h3>
+        <ul>{% for icon, name in products %}<li><a class="pick-prod" href="#enquiry" data-prod="{{ name }}"><img src="{% static 'erp/icons/color/'|add:icon|add:'.svg' %}" alt="">{{ name }}</a></li>{% endfor %}</ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="marquee-track">
+    {% for i in "12" %}<span>Screen printing</span><i>✦</i><span>T-shirts</span><i>✦</i><span>Table printing</span><i>✦</i><span>Hoodies</span><i>✦</i><span>Sublimation</span><i>✦</i><span>Jackets</span><i>✦</i><span>Heat transfer</span><i>✦</i><span>Towels &amp; fabric</span><i>✦</i>{% endfor %}
+  </div></div>
+
+  <!-- ======================= process timeline ======================= -->
+  <section class="sec sec-tint" id="process">
+    <div class="wrap">
+      <header class="sec-h reveal"><p class="eyebrow dark">How it works</p><h2>From your design to your door, in six steps</h2></header>
+      <div class="tl-wrap"><span class="tl-line" aria-hidden="true"><span></span></span>
+      <ol class="timeline">
+        {% for icon, title, text in steps %}
+        <li class="reveal" style="--d:{{ forloop.counter0 }}"><span class="step-n">{{ forloop.counter }}</span>
+          <div class="tl-card"><img src="{% static 'erp/icons/color/'|add:icon|add:'.svg' %}" alt=""><div><h3>{{ title }}</h3><p>{{ text }}</p></div></div></li>
+        {% endfor %}
+      </ol></div>
+    </div>
+  </section>
+
+  <!-- ======================= quality ======================= -->
+  <section class="sec" id="quality">
+    <div class="wrap quality">
+      <div class="reveal">
+        <p class="eyebrow dark">Quality</p>
+        <h2>Prints that stay on, wash after wash</h2>
+        <p>Before your stock leaves the factory, printed pieces from each lot go through our quality checks.
+          Anything that doesn't pass is fixed before delivery – not after you've found it.</p>
+        <a class="btn btn-blue" href="#enquiry">Ask about a sample <span class="arrow">→</span></a>
+      </div>
+      <ul class="checks">
+        {% for icon, name in checks %}<li class="reveal" style="--d:{{ forloop.counter0 }}"><img class="float" style="--f:{{ forloop.counter0 }}" src="{% static 'erp/icons/color/'|add:icon|add:'.svg' %}" alt=""><b>{{ name }}</b></li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================= enquiry form ======================= -->
+  <section class="sec sec-navy" id="enquiry">
+    <div class="wrap enq">
+      <div class="enq-pitch reveal">
+        <p class="eyebrow">Get a quotation</p>
+        <h2>Tell us what you need – we'll price it</h2>
+        <p>Send the garment, the printing method and a rough quantity. A picture of the design helps us quote faster.
+          We reply on WhatsApp or email.</p>
+        <ul class="ticks"><li>No obligation – a quotation is free</li><li>Sample before bulk</li><li>Rate per piece, screens and delivery time, all in writing</li></ul>
+        {% if wa %}<p class="enq-or">Prefer to chat? <a href="{{ wa }}" target="_blank" rel="noopener">WhatsApp {{ bp.phone }}</a></p>{% endif %}
+      </div>
+
+      <div class="enq-card reveal" style="--d:1">
+        <div class="enq-done"{% if not sent %} hidden{% endif %} tabindex="-1">
+          <svg class="tick-draw" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+          <h3>Thank you – we've got your enquiry</h3>
+          <p>Your reference is <b class="enq-ref">{{ sent }}</b>. We'll get back to you with a quotation soon.</p>
+          <p class="enq-art-fail"{% if not art_failed %} hidden{% endif %}>We couldn't receive the design picture – please send it on WhatsApp{% if bp.phone %} to {{ bp.phone }}{% endif %}.</p>
+          <button type="button" class="btn btn-blue enq-again">Send another enquiry</button>
+        </div>
+
+        <form class="enq-form" method="post" action="{% url 'site_enquiry' %}" enctype="multipart/form-data" novalidate{% if sent %} hidden{% endif %}>
+          {% csrf_token %}
+          <input type="hidden" name="ts" value="{{ form_token }}">
+          <div class="hp" aria-hidden="true"><label>Leave this empty <input name="nickname" tabindex="-1" autocomplete="off"></label></div>
+          <p class="form-err" role="alert"{% if not errors.form %} hidden{% endif %}>{{ errors.form }}</p>
+
+          <fieldset class="f-chips">
+            <legend>What are we printing on? <em>*</em></legend>
+            <div class="chips">{% for p in form_products %}<label class="chip"><input type="radio" name="product" value="{{ p.pk }}" data-name="{{ p.name }}"{% if post.product == p.pk|stringformat:'s' %} checked{% endif %} required><span>{% if p.icon %}<img src="{% static 'erp/icons/color/'|add:p.icon|add:'.svg' %}" alt="">{% endif %}{{ p.name }}</span></label>{% endfor %}</div>
+            <small class="f-err" data-for="product">{{ errors.product }}</small>
+          </fieldset>
+
+          <fieldset class="f-chips">
+            <legend>Printing method</legend>
+            <div class="chips">{% for t in form_techniques %}<label class="chip"><input type="radio" name="technique" value="{{ t.pk }}" data-name="{{ t.name }}"{% if post.technique == t.pk|stringformat:'s' %} checked{% endif %}><span>{{ t.name }}</span></label>{% endfor %}<label class="chip"><input type="radio" name="technique" value=""{% if not post.technique %} checked{% endif %}><span>Not sure – advise me</span></label></div>
+          </fieldset>
+
+          <div class="f-row">
+            <label class="f"><span>Quantity (pieces) <em>*</em></span><input name="qty" inputmode="numeric" placeholder="e.g. 5,000" value="{{ post.qty }}" required autocomplete="off">
+              <span class="qty-quick"><button type="button" data-q="500">500</button><button type="button" data-q="1,000">1,000</button><button type="button" data-q="5,000">5,000</button><button type="button" data-q="10,000">10,000+</button></span>
+              <small class="f-err" data-for="qty">{{ errors.qty }}</small></label>
+            <label class="f"><span>Needed by</span><input type="date" name="required_by" min="{{ today|date:'Y-m-d' }}" value="{{ post.required_by }}">
+              <small class="f-err" data-for="required_by">{{ errors.required_by }}</small></label>
+          </div>
+
+          <div class="drop" tabindex="0" role="button" aria-label="Attach a picture of the design">
+            <input type="file" name="artwork" accept="image/*" hidden>
+            <div class="drop-empty"><img src="{% static 'erp/icons/color/design.svg' %}" alt=""><b>Add a picture of the design</b><span>Drag it here, or tap to choose · JPG / PNG</span></div>
+            <div class="drop-full" hidden><img class="drop-prev" alt="Design preview"><span class="drop-name"></span><button type="button" class="drop-x" aria-label="Remove picture">✕</button></div>
+          </div>
+          <small class="f-err" data-for="artwork">{{ errors.artwork }}</small>
+
+          <div class="f-row">
+            <label class="f"><span>Your name <em>*</em></span><input name="name" autocomplete="name" value="{{ post.name }}" required>
+              <small class="f-err" data-for="name">{{ errors.name }}</small></label>
+            <label class="f"><span>Company</span><input name="company" autocomplete="organization" value="{{ post.company }}"></label>
+          </div>
+          <div class="f-row">
+            <label class="f"><span>WhatsApp / phone <em>*</em></span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0300 1234567" value="{{ post.phone }}" required>
+              <small class="f-err" data-for="phone">{{ errors.phone }}</small></label>
+            <label class="f"><span>Email</span><input name="email" type="email" autocomplete="email" value="{{ post.email }}">
+              <small class="f-err" data-for="email">{{ errors.email }}</small></label>
+          </div>
+          <label class="f"><span>City</span><input name="city" autocomplete="address-level2" value="{{ post.city }}"></label>
+          <label class="f"><span>Anything else? <small class="count" data-max="1500"></small></span><textarea name="message" rows="3" maxlength="1500" placeholder="Colours, print size and position, fabric…">{{ post.message }}</textarea></label>
+
+          <button class="btn btn-green btn-wide shine send" type="submit"><span class="send-t">Send enquiry</span><span class="spin" aria-hidden="true"></span></button>
+          <p class="fine">We only use your details to reply to this enquiry.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= FAQ ======================= -->
+  <section class="sec" id="faq">
+    <div class="wrap faq-wrap">
+      <header class="sec-h reveal"><p class="eyebrow dark">FAQ</p><h2>Questions people ask</h2></header>
+      <div class="faq">
+        {% for q, a in faq %}
+        <details class="reveal" style="--d:{{ forloop.counter0 }}"{% if forloop.first %} open{% endif %}><summary>{{ q }}<span class="pm" aria-hidden="true"></span></summary><div class="faq-a"><div><p>{{ a }}</p></div></div></details>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= contact + map ======================= -->
+  <section class="sec sec-tint" id="contact">
+    <div class="wrap">
+      <header class="sec-h reveal"><p class="eyebrow dark">Contact</p><h2>Visit the factory or get in touch</h2></header>
+      <div class="contact">
+        <div class="c-list">
+          {% if bp.full_address %}<a class="c-card reveal" href="{{ map_link }}" target="_blank" rel="noopener">
+            <img src="{% static 'erp/icons/color/house.svg' %}" alt=""><small>Factory address</small><b>{{ bp.full_address }}</b><span>Directions →</span></a>{% endif %}
+          {% if bp.phone %}<a class="c-card reveal" style="--d:1" href="{{ wa|default:'#' }}" target="_blank" rel="noopener">
+            <img src="{% static 'erp/icons/color/mobile-phone.svg' %}" alt=""><small>Contact / WhatsApp</small><b>{{ bp.phone }}</b><span>Message us →</span></a>{% endif %}
+          {% if bp.email %}<div class="c-card reveal" style="--d:2">
+            <img src="{% static 'erp/icons/color/receipt.svg' %}" alt=""><small>Email · send your PO here</small><b>{{ bp.email }}</b>
+            <span class="c-actions"><a href="mailto:{{ bp.email }}">Write to us →</a><button type="button" class="copy" data-copy="{{ bp.email }}">Copy</button></span></div>{% endif %}
+        </div>
+        {% if bp.full_address %}<div class="map reveal" style="--d:1">
+          <iframe title="Map: {{ bp.name }} factory" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://www.google.com/maps?q={{ map_query }}&output=embed"></iframe></div>{% endif %}
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>{% if bp.full_address %}Factory Address: {{ bp.full_address }}{% endif %}</div>
+    <div class="r">{% if bp.phone %}Contact / WhatsApp: {% if bp.whatsapp_link %}<a href="{{ bp.whatsapp_link }}">{{ bp.phone }}</a>{% else %}{{ bp.phone }}{% endif %}<br>{% endif %}
+      {% if bp.email %}Email: <a href="mailto:{{ bp.email }}">{{ bp.email }}</a>{% endif %}</div>
+  </div>
+  <div class="wrap foot-bottom"><span>© {{ year }} {{ bp.name }}. {{ bp.tagline }}.</span><a href="{% url 'login' %}">Staff login</a></div>
+</footer>
+
+<button class="to-top" type="button" aria-label="Back to top" hidden>↑</button>
+{% if wa %}<a class="wa-float" href="{{ wa }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg></a>{% endif %}
+<div class="toast" role="status" aria-live="polite" hidden></div>
+<script src="{% static 'website/js/site.js' %}" defer></script>
+</body>
+</html>

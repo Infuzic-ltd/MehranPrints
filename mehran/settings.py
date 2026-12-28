@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.humanize",
     "erp",
+    "website",
 ]
 
 MIDDLEWARE = [
@@ -104,6 +105,8 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# Hero video on the homepage: a full URL (e.g. Cloudinary) – or leave unset to use static/website/video/hero.mp4
+SITE_HERO_VIDEO = os.environ.get("SITE_HERO_VIDEO", "")
 STATIC_ROOT = BASE_DIR / "staticfiles"  # Vercel runs collectstatic and serves these from its CDN
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
