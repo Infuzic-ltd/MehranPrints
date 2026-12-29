@@ -418,18 +418,14 @@ html:not(.js) .needs-js { display: none; }
 #overview { overflow: hidden; }
 .tech-photo { position: relative; margin: 0; aspect-ratio: 5 / 4; border-radius: 28px; overflow: hidden; background: var(--tint);
   box-shadow: 0 40px 70px -34px color-mix(in srgb, var(--a) 70%, transparent); }
-.tech-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 6s var(--ease); }
+.tech-photo img { width: 100%; height: 100%; object-fit: cover; }
 /* several photos: they crossfade one after another */
-.tech-photo.slides img { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; will-change: opacity, transform; }
+.tech-photo.slides img { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; will-change: opacity; }
 .tech-photo.slides img.on { opacity: 1; }
-/* each photo drifts slowly in one direction for its whole turn – and keeps drifting while it fades out ("was") */
-.tech-photo.slides.go img.on, .tech-photo.slides.go img.was { animation: ts-zoom 6.5s linear forwards; }
-@keyframes ts-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
 .ts-dots { position: absolute; left: 18px; bottom: 16px; z-index: 1; display: flex; gap: 6px; }
 .ts-dots i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .55); transition: width .3s var(--ease), background .3s; }
 .ts-dots i.on { width: 22px; background: #fff; }
 .flip .ts-dots { left: auto; right: 18px; }
-.tech-media:hover .tech-photo:not(.slides) img { transform: scale(1.06); }
 .tech-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--a2) 45%, transparent), transparent 45%); }
 .tech-photo .vis-chip { z-index: 1; }
 .tech-photo .vis-chip.c1 { top: 18px; left: 18px; bottom: auto; right: auto; }
