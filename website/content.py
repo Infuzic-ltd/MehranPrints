@@ -155,27 +155,29 @@ TECHNIQUES = [
                       ("09.jpg", "Fabric · polka-dot repeat")],
     },
     {
-        "slug": "heat-transfer", "photo": "website/img/photos/heat-transfer.jpg", "photo_alt": "Heat press with a printed T-shirt", "photo_pos": "35% 60%", "chips": ["Names & numbers", "Sharp detail"],
+        "slug": "heat-transfer", "photo": "website/img/photos/heat-transfer.jpg", "photo_alt": "Heat press with a printed T-shirt", "photo_pos": "35% 60%", "chips": ["ATMA machine", "Names & numbers"],
         "vis": "Animation: a heat press applying a name and number transfer to a dark shirt.", "db": "Heat Transfer", "name": "Machine heat transfer", "short": "Heat transfer",
         "ask": "heat transfer", "icon": "heat", "accent": "#ff8a3d", "accent2": "#8a3a06",
         "seo_title": "Machine Heat Transfer Printing in Karachi – Logos, Labels, Names & Numbers",
-        "seo_desc": "Machine heat transfer printing in Karachi: crisp logos, labels, names and numbers on T-shirts, hoodies, "
-                    "jackets and sportswear – light or dark garments, sample before bulk.",
+        "seo_desc": "Machine heat transfer printing in Karachi on our ATMA heat transfer screen printing machine: crisp logos, "
+                    "labels, names and numbers on T-shirts, hoodies, jackets and sportswear – light or dark garments, sample before bulk.",
         "tagline": "Crisp logos, names and numbers – pressed to last.",
         "pitch_title": "Crisp detail. Clean edges. Export quality.",
-        "intro": "When every detail has to be sharp, our heat transfer machines deliver. Logos, labels, names and numbers are "
+        "intro": "When every detail has to be sharp, our heat transfer machines deliver. Transfers are screen printed in-house "
+                 "on our ATMA heat transfer screen printing machine for the best results, then logos, labels, names and numbers are "
                  "pressed onto T-shirts, hoodies, jackets and sportswear with crisp edges and fine detail – on light and dark "
                  "garments alike. A sample for your approval and quality checks on every lot mean export-quality results "
                  "and a fast turnaround, backed by 20+ years of experience.",
         "steps": [("Artwork prepared", "Our design team prepares your logo, label or name-and-number list."),
-                  ("Transfers made", "Your transfers are produced to match your artwork and colours."),
+                  ("Transfers printed", "Your transfers are screen printed on our ATMA machine, matched to your artwork and colours."),
                   ("Sample for approval", "We press a sample on your garment; production starts once you approve it."),
                   ("Machine pressing", "Every piece is pressed on our heat transfer machines, lot by lot."),
                   ("Checked & delivered", "Every lot is quality-checked, counted and delivered with a challan.")],
         "best_for": ["Logos and labels", "Names and numbers", "Sportswear and team kits", "Jackets and hard-to-print fabrics"],
         "works_on": ["Cotton, polyester and blends", "Dark and light garments", "Jackets and trousers"],
         "finish": "Crisp edges with a smooth, slightly raised feel",
-        "strengths": ["Crisp edges and fine detail, even on small logos", "A different name and number on every piece",
+        "strengths": ["Transfers screen printed in-house on our ATMA heat transfer machine",
+                      "Crisp edges and fine detail, even on small logos", "A different name and number on every piece",
                       "Bright colour on light and dark garments", "Prints jackets and fabrics other methods find hard",
                       "Quick to set up – perfect as an add-on to any order"],
         "good_to_know": ["Big solid areas? Our screen printing gives a lighter feel on large designs",
@@ -188,6 +190,15 @@ TECHNIQUES = [
                  "Yes – it's quick to set up, so it suits short runs and add-ons.")],
         "facts": {"colours": "Fine detail, set colours", "quantity": "Short runs & add-ons", "fabrics": "Most fabrics",
                   "dark": "Yes", "feel": "Smooth, slightly raised", "setup": "Transfer per design"},
+        # "Our machine" – no photos yet: add ("website/img/machines/heat-1.jpg", "caption") entries to "photos" to show a gallery.
+        "equipment": {
+            "eyebrow": "Our machine", "nav": "Machine", "title": "ATMA heat transfer screen printing",
+            "text": "Our transfers are screen printed in-house on an ATMA heat transfer screen printing machine – for sharp "
+                    "detail, clean edges and bright colour on every logo, label, name and number, then pressed to last.",
+            "stats": [("ATMA", "Heat transfer screen printing machine"), ("In-house", "Transfers printed in our own factory"),
+                      ("Light & dark", "Garments printed in crisp colour")],
+            "photos": [],
+        },
         # Showcase carousel – files in static/website/img/portfolio/heat-transfer/. Sample Pexels stock for now
         # (IDs 16678677, 37249209, 21820216, 5184688, 40489941) – swap in your own.
         "portfolio_title": "SEE SOME OF OUR HEAT TRANSFER WORK",
