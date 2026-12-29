@@ -1,11 +1,11 @@
 {% load static %}{# "Our machines" on a method's page. #}
 <section class="sec sec-machines" id="machines">
-  <div class="wrap machines">
-    <div class="m-gallery reveal">
+  <div class="wrap machines{% if not t.equipment.photos %} solo{% endif %}">
+    {% if t.equipment.photos %}<div class="m-gallery reveal">
       {% for src, cap in t.equipment.photos %}<button type="button" class="m-ph m-ph{{ forloop.counter }} folio-open" data-src="{% static src %}" data-cap="{{ cap }}" aria-label="View larger: {{ cap }}"><img src="{% static src %}" alt="{{ cap }}" loading="lazy" decoding="async" draggable="false"></button>{% endfor %}
-    </div>
+    </div>{% endif %}
     <div class="reveal" style="--d:1">
-      <p class="eyebrow">Our machines</p>
+      <p class="eyebrow">{{ t.equipment.eyebrow|default:"Our machines" }}</p>
       <h2>{{ t.equipment.title }}</h2>
       <p class="m-text">{{ t.equipment.text }}</p>
       <dl class="m-stats">{% for n, l in t.equipment.stats %}<div><dt>{{ n }}</dt><dd>{{ l }}</dd></div>{% endfor %}</dl>

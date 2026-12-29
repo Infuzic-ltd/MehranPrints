@@ -14,7 +14,8 @@
 <meta property="og:title" content="{% block og_title %}{% endblock %}">
 <meta property="og:description" content="{% block og_description %}{% endblock %}">
 <meta property="og:image" content="{{ og_image }}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:alt" content="{{ og_image_alt }}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{% static 'erp/img/favicon.png' %}">
 <link rel="apple-touch-icon" href="{% static 'erp/img/apple-touch-icon.png' %}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,6 +65,7 @@
       <b>{{ bp.name }}</b>
       <p>{{ bp.tagline|default:"All kind of fabric printing" }}. 20+ years of export-quality printing for customers across Pakistan.</p>
       {% if wa %}<a class="btn btn-sm btn-green" href="{{ wa }}" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}
+      {% if social %}<ul class="foot-social" aria-label="Follow us">{% for name, url, icon in social %}<li><a href="{{ url }}" target="_blank" rel="noopener me" aria-label="{{ bp.name }} on {{ name }}">{% include "website/_social_icon.html" with icon=icon %}</a></li>{% endfor %}</ul>{% endif %}
     </div>
     <nav aria-label="Printing methods"><h2>Printing methods</h2>
       <ul>{% for x in techniques %}<li><a href="{% url 'service' x.slug %}">{{ x.name }}</a></li>{% endfor %}</ul></nav>

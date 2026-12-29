@@ -212,10 +212,15 @@
   // ---------------------------------------------------------------- method photos: several photos crossfade one after another
   $$(".tech-photo.slides").forEach((fig) => {
     const imgs = $$("img", fig), dots = $$(".ts-dots i", fig); let i = 0, seen = false;
-    if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => (seen = e.isIntersecting), { threshold: 0.3 }).observe(fig);
+    if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      if (seen && !REDUCE) fig.classList.add("go"); // start the slow zoom when the photo comes into view
+    }, { threshold: 0.3 }).observe(fig);
     if (!REDUCE) setInterval(() => {
       if (!seen || document.hidden) return;
-      imgs[i].classList.remove("on"); dots[i] && dots[i].classList.remove("on");
+      const old = imgs[i];
+      old.classList.replace("on", "was"); setTimeout(() => old.classList.remove("was"), 1500); // keeps zooming while it fades out
+      dots[i] && dots[i].classList.remove("on");
       i = (i + 1) % imgs.length;
       imgs[i].classList.add("on"); dots[i] && dots[i].classList.add("on");
     }, 4500);

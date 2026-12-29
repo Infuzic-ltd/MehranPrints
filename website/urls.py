@@ -8,4 +8,5 @@ urlpatterns = [
     path("enquiry/", views.enquiry, name="site_enquiry"),
     path("sitemap.xml", views.sitemap, name="sitemap"),
     path("robots.txt", views.robots, name="robots"),
+    path("llms.txt", views.llms, name="llms"),
 ]

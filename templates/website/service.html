@@ -25,7 +25,7 @@
   </section>
 
   <nav class="subnav" aria-label="On this page"><div class="wrap subnav-in">
-    <a href="#overview">Why us</a>{% if t.equipment %}<a href="#machines">Machines</a>{% endif %}{% if t.portfolio %}<a href="#work">Showcase</a>{% endif %}<a href="#how">Our process</a><a href="#best">Best for</a><a href="#finder">Right for me?</a>
+    <a href="#overview">Why us</a>{% if t.equipment %}<a href="#machines">{{ t.equipment.nav|default:"Machines" }}</a>{% endif %}{% if t.portfolio %}<a href="#work">Showcase</a>{% endif %}<a href="#how">Our process</a><a href="#best">Best for</a><a href="#finder">Right for me?</a>
     <a href="#compare">Compare</a><a href="#faq">FAQ</a><a class="subnav-cta" href="#enquiry">Get a quote</a></div></nav>
 
   <!-- ======================= what it is ======================= -->
@@ -86,8 +86,8 @@
     </div>
   </section>
 
-  {% include "website/_strip.html" %}
   {% include "website/_finder.html" %}
+  {% include "website/_strip.html" %}
   {% include "website/_compare.html" %}
   {% include "website/_enquiry.html" %}
   {% include "website/_faq.html" %}

@@ -1,8 +1,8 @@
 {% extends "website/base.html" %}{% load static %}
 {% block title %}{{ bp.name }} · {{ bp.tagline|default:"All kind of fabric printing" }} in {{ bp.city|default:"Karachi" }}{% endblock %}
-{% block description %}{{ bp.name }}, {{ bp.city|default:'Karachi' }}: 20+ years of fabric printing for customers across Pakistan, with capacity for 20,000+ pieces a day – machine screen printing, table printing, sublimation, heat transfer and DTF printing on T-shirts, hoodies, trousers, jackets, towels and fabric. Export quality, fast turnaround, sample first.{% endblock %}
+{% block description %}{{ bp.name }}, {{ bp.city|default:'Karachi' }}: 20+ years of fabric printing for customers across Pakistan, with capacity for 20,000+ pieces a day – machine screen printing, table printing, heat transfer, sublimation and DTF printing on T-shirts, hoodies, trousers, jackets, towels and fabric. Export quality, fast turnaround, sample first.{% endblock %}
 {% block og_title %}{{ bp.name }} · {{ bp.tagline|default:'All kind of fabric printing' }}{% endblock %}
-{% block og_description %}20+ years of export-quality screen, table, sublimation, heat-transfer and DTF printing for customers across Pakistan. Send your design for a quotation.{% endblock %}
+{% block og_description %}20+ years of export-quality screen, table, heat-transfer, sublimation and DTF printing for customers across Pakistan. Send your design for a quotation.{% endblock %}
 
 {% block content %}
   <!-- ======================= HERO: autoplay video ======================= -->
@@ -12,11 +12,11 @@
       <p class="eyebrow enter" style="--d:0">Fabric printing · {{ bp.city|default:"Karachi" }}, Pakistan</p>
       <h1 class="enter" style="--d:1">All kind of<br><span>fabric printing.</span></h1>
       <p class="rotator enter" style="--d:2" aria-live="off">We do
-        <span class="rot-words" aria-label="screen printing, table printing, sublimation, heat transfer and DTF printing">
-          <b class="on">screen printing</b><b>table printing</b><b>sublimation</b><b>heat transfer</b><b>DTF printing</b>
+        <span class="rot-words" aria-label="screen printing, table printing, heat transfer, sublimation and DTF printing">
+          <b class="on">screen printing</b><b>table printing</b><b>heat transfer</b><b>sublimation</b><b>DTF printing</b>
         </span></p>
-      <p class="lead enter" style="--d:3">For over 20 years, customers across Pakistan have trusted us with screen, table, sublimation,
-        heat-transfer and DTF printing on their T-shirts, hoodies, trousers, jackets, towels and fabric.
+      <p class="lead enter" style="--d:3">For over 20 years, customers across Pakistan have trusted us with screen, table, heat-transfer,
+        sublimation and DTF printing on their T-shirts, hoodies, trousers, jackets, towels and fabric.
         Export-quality prints, fast turnaround – and every order sampled, approved by you and quality-checked before bulk delivery.</p>
       <ul class="hero-badges enter" style="--d:4" aria-label="Why Mehran Prints">
         <li><b>20,000+</b> pieces a day</li>
@@ -81,7 +81,6 @@
   </section>
   {% endfor %}
 
-  {% include "website/_strip.html" %}
 
   <section class="sec sec-products" aria-label="What we print on">
     <div class="wrap products reveal">
@@ -91,10 +90,11 @@
   </section>
 
   {% include "website/_finder.html" %}
+  {% include "website/_strip.html" %}
   {% include "website/_compare.html" %}
 
   <div class="marquee" aria-hidden="true"><div class="marquee-track">
-    {% for i in "12" %}<span>Screen printing</span><i>✦</i><span>T-shirts</span><i>✦</i><span>Table printing</span><i>✦</i><span>Hoodies</span><i>✦</i><span>Sublimation</span><i>✦</i><span>Jackets</span><i>✦</i><span>Heat transfer</span><i>✦</i><span>Towels &amp; fabric</span><i>✦</i><span>DTF printing</span><i>✦</i>{% endfor %}
+    {% for i in "12" %}<span>Screen printing</span><i>✦</i><span>T-shirts</span><i>✦</i><span>Table printing</span><i>✦</i><span>Hoodies</span><i>✦</i><span>Heat transfer</span><i>✦</i><span>Jackets</span><i>✦</i><span>Sublimation</span><i>✦</i><span>Towels &amp; fabric</span><i>✦</i><span>DTF printing</span><i>✦</i>{% endfor %}
   </div></div>
 
   <!-- ======================= process timeline ======================= -->

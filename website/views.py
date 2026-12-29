@@ -12,6 +12,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.html import escape
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
@@ -21,7 +22,7 @@ from erp.models import ProductType, Technique
 from erp.models_finance import BusinessProfile
 
 from . import enquiry as enq
-from .content import BY_SLUG, CHECKS, COMPARE_ROWS, FINDER, PRODUCTS, STEPS, STRIP, TECHNIQUES, general_faq
+from .content import BY_SLUG, CHECKS, COMPARE_ROWS, FINDER, PRODUCTS, SOCIAL, STEPS, STRIP, TECHNIQUES, general_faq
 
 # ERP addresses search engines should stay out of (all of them need a login anyway)
 PRIVATE = ["admin", "accounts", "billing", "bills", "challan", "customers", "dashboard", "enquiry", "expenses", "invoices",
@@ -54,7 +55,7 @@ def _home(request, errors=None, post=None, status=200):
         "compare": _compare(None),
         "map_link": "https://www.google.com/maps/search/?api=1&query=" + quote(bp.full_address or bp.name),
         "map_query": quote(bp.full_address or bp.name),
-        "ld_json": _ld([_business(request, bp), _faq_ld(faq)]),
+        "ld_json": _ld([_website(request, bp), _business(request, bp), _faq_ld(faq)]),
     })
     return render(request, "website/homepage.html", ctx, status=status)
 
@@ -73,11 +74,15 @@ def _service(request, t, errors=None, post=None, status=200):
         "hero_videos": [static(f"website/video/{t['slug']}.mp4"),
                         getattr(settings, "SITE_HERO_VIDEO", "") or static("website/video/hero.mp4")],
         "compare": _compare(t), "facts": [(label, t["facts"][key]) for key, label in COMPARE_ROWS],
+        "og_image": request.build_absolute_uri(static(t["photo"])), "og_image_alt": t["photo_alt"],
         "ld_json": _ld([
+            _website(request, bp),
             _business(request, bp),
             {"@type": "Service", "@id": url + "#service", "name": t["name"], "serviceType": t["name"],
              "description": t["seo_desc"], "url": url, "provider": {"@id": _home_url(request) + "#business"},
-             "areaServed": {"@type": "Country", "name": "Pakistan"}},
+             "areaServed": {"@type": "Country", "name": "Pakistan"},
+             "image": [request.build_absolute_uri(static(x)) for x in t["slides"]],
+             "audience": {"@type": "BusinessAudience", "audienceType": "Garment and textile businesses"}},
             {"@type": "BreadcrumbList", "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Home", "item": _home_url(request)},
                 {"@type": "ListItem", "position": 2, "name": "Services", "item": _home_url(request) + "#services"},
@@ -116,7 +121,10 @@ def _common(request, errors=None, post=None, preselect=None):
     return {
         "bp": bp, "wa": f"{bp.whatsapp_link}?text={quote(hello)}" if bp.whatsapp_link else "",
         "techniques": TECHNIQUES, "products": PRODUCTS, "strip": STRIP, "canonical": request.build_absolute_uri(request.path),
-        "og_image": request.build_absolute_uri(static("erp/img/logo-full.png")),
+        "social": SOCIAL,
+        # the picture shown when the page is shared (WhatsApp, Facebook, LinkedIn …): a real factory photo
+        "og_image": request.build_absolute_uri(static(TECHNIQUES[0]["photo"])),
+        "og_image_alt": f"{bp.name} – {TECHNIQUES[0]['photo_alt']}",
         "form_techniques": techniques, "form_products": ProductType.objects.filter(is_active=True),
         "tech_checked": tech_checked, "form_from": preselect["slug"] if preselect else "",
         "form_token": enq.form_token(), "errors": errors or {}, "post": post or {},
@@ -145,17 +153,25 @@ def _business(request, bp):
     d = {
         "@type": "LocalBusiness", "@id": home + "#business", "name": bp.name, "description": bp.tagline,
         "url": home, "logo": request.build_absolute_uri(static("erp/img/logo-full.png")),
-        "image": request.build_absolute_uri(static("erp/img/logo-full.png")),
         "telephone": bp.phone or None, "email": bp.email or None,
         "areaServed": {"@type": "Country", "name": "Pakistan"},
         "address": {"@type": "PostalAddress", "streetAddress": bp.address, "addressLocality": bp.city,
                     "addressCountry": "PK"} if bp.address else None,
+        "sameAs": [url for _, url, _ in SOCIAL],
+        "slogan": bp.tagline or None,
+        "image": [request.build_absolute_uri(static(t["photo"])) for t in TECHNIQUES],
+        "knowsAbout": [t["name"] for t in TECHNIQUES] + [name for name, *_ in PRODUCTS],
         "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Fabric printing", "itemListElement": [
             {"@type": "Offer", "itemOffered": {"@type": "Service", "name": t["name"],
                                                "url": request.build_absolute_uri(reverse("service", args=[t["slug"]]))}}
             for t in TECHNIQUES]},
     }
     return {k: v for k, v in d.items() if v}
+
+
+def _website(request, bp):
+    return {"@type": "WebSite", "@id": _home_url(request) + "#website", "url": _home_url(request), "name": bp.name,
+            "inLanguage": "en-PK", "publisher": {"@id": _home_url(request) + "#business"}}
 
 
 def _faq_ld(faq):
@@ -167,13 +183,49 @@ def _ld(graph):
     return mark_safe(json.dumps({"@context": "https://schema.org", "@graph": graph}).replace("<", "\\u003c"))
 
 
+def _pics(t):
+    """Every photo of a method (its slideshow and showcase), for the image sitemap."""
+    return _slides(t) + [f"website/img/portfolio/{t['slug']}/{f}" for f, _ in t.get("portfolio", [])]
+
+
 def sitemap(request):
-    urls = [_home_url(request)] + [request.build_absolute_uri(reverse("service", args=[t["slug"]])) for t in TECHNIQUES]
-    body = "".join(f"<url><loc>{u}</loc><changefreq>monthly</changefreq><priority>{'1.0' if i == 0 else '0.8'}</priority></url>"
-                   for i, u in enumerate(urls))
+    """Pages plus their photos, so the photos can show in Google Images too."""
+    abs_ = request.build_absolute_uri
+    pages = [(_home_url(request), "1.0", [x for t in TECHNIQUES for x in _slides(t)] + [p for p, _ in STRIP])] + [
+        (abs_(reverse("service", args=[t["slug"]])), "0.8", _pics(t)) for t in TECHNIQUES]
+    body = "".join(f"<url><loc>{u}</loc><changefreq>monthly</changefreq><priority>{pr}</priority>"
+                   + "".join(f"<image:image><image:loc>{escape(abs_(static(img)))}</image:loc></image:image>"
+                             for img in dict.fromkeys(imgs))
+                   + "</url>" for u, pr, imgs in pages)
     return HttpResponse('<?xml version="1.0" encoding="UTF-8"?>\n'
-                        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
+                        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+                        f'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">{body}</urlset>',
                         content_type="application/xml")
+
+
+def llms(request):
+    """/llms.txt – a plain summary of the business for AI assistants (ChatGPT, Claude, Perplexity, Gemini …)."""
+    bp = BusinessProfile.get()
+    abs_ = request.build_absolute_uri
+    out = [f"# {bp.name}", "",
+           f"> {bp.name} is a fabric and garment printing factory in {bp.city or 'Karachi'}, Pakistan, with 20+ years of "
+           "experience printing for customers across Pakistan. Export-quality prints, fast turnaround, a sample for "
+           "approval before every bulk order and quality checks on every lot.", ""]
+    contact = [("Website", _home_url(request)), ("Phone / WhatsApp", bp.phone), ("Email", bp.email),
+               ("Address", bp.full_address)] + [(n, u) for n, u, _ in SOCIAL]
+    out += ["## Contact", ""] + [f"- {k}: {v}" for k, v in contact if v] + ["", "## Printing services", ""]
+    for t in TECHNIQUES:
+        out.append(f"- [{t['name']}]({abs_(reverse('service', args=[t['slug']]))}): {t['seo_desc']}")
+    for t in TECHNIQUES:
+        out += ["", f"### {t['name']}", "", t["intro"], ""]
+        if t.get("equipment"):
+            out += [f"- {n}: {label}" for n, label in t["equipment"]["stats"]]
+        out += [f"- Best for: {', '.join(t['best_for'])}", f"- Works on: {', '.join(t['works_on'])}"]
+        out += [f"- {label}: {t['facts'][key]}" for key, label in COMPARE_ROWS]
+    out += ["", "## Questions customers ask", ""]
+    for q, a in general_faq(bp):
+        out += [f"- {q} {a}"]
+    return HttpResponse("\n".join(out) + "\n", content_type="text/plain; charset=utf-8")
 
 
 def robots(request):
