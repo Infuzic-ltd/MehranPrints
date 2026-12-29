@@ -209,6 +209,46 @@
     score();
   }
 
+  // ---------------------------------------------------------------- method photos: several photos crossfade one after another
+  $$(".tech-photo.slides").forEach((fig) => {
+    const imgs = $$("img", fig), dots = $$(".ts-dots i", fig); let i = 0, seen = false;
+    if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => (seen = e.isIntersecting), { threshold: 0.3 }).observe(fig);
+    if (!REDUCE) setInterval(() => {
+      if (!seen || document.hidden) return;
+      imgs[i].classList.remove("on"); dots[i] && dots[i].classList.remove("on");
+      i = (i + 1) % imgs.length;
+      imgs[i].classList.add("on"); dots[i] && dots[i].classList.add("on");
+    }, 4500);
+  });
+
+  // ---------------------------------------------------------------- photo viewer: tap a showcase or machine photo
+  const lb = $(".lb");
+  if (lb && lb.showModal) {
+    const img = $("img", lb); let group = [], at = 0, sx = null;
+    const show = (i) => {
+      at = (i + group.length) % group.length; const b = group[at];
+      img.src = b.dataset.src; img.alt = b.dataset.cap || ""; img.classList.remove("swap"); void img.offsetWidth; img.classList.add("swap");
+      $(".lb-cap", lb).textContent = b.dataset.cap || ""; $(".lb-n", lb).textContent = group.length > 1 ? `${at + 1} / ${group.length}` : "";
+      $(".lb-prev", lb).hidden = $(".lb-next", lb).hidden = group.length < 2;
+    };
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest(".folio-open"); if (!b) return;
+      const tr = b.closest(".folio-track"); if (tr && tr.dataset.dragged) return;   // the end of a drag, not a tap
+      const box = b.closest(".folio, .m-gallery") || document;
+      group = $$(".folio-open", box).filter((x) => !x.closest(".clone"));
+      show(b.dataset.i !== undefined ? +b.dataset.i : group.indexOf(b));
+      lb.showModal(); document.body.classList.add("lb-open");
+    });
+    lb.addEventListener("close", () => { document.body.classList.remove("lb-open"); const b = group[at]; if (b) b.focus({ preventScroll: true }); });
+    $(".lb-x", lb).addEventListener("click", () => lb.close());
+    $(".lb-prev", lb).addEventListener("click", () => show(at - 1));
+    $(".lb-next", lb).addEventListener("click", () => show(at + 1));
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
+    lb.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") show(at + 1); if (e.key === "ArrowLeft") show(at - 1); });
+    lb.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener("touchend", (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1)); });
+  }
+
   // ---------------------------------------------------------------- FAQ: smooth open / close, one at a time
   $$(".faq details").forEach((d) => {
     $("summary", d).addEventListener("click", (e) => {

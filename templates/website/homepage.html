@@ -1,6 +1,6 @@
 {% extends "website/base.html" %}{% load static %}
 {% block title %}{{ bp.name }} · {{ bp.tagline|default:"All kind of fabric printing" }} in {{ bp.city|default:"Karachi" }}{% endblock %}
-{% block description %}{{ bp.name }}, {{ bp.city|default:'Karachi' }}: 20+ years of fabric printing for customers across Pakistan – machine screen printing, table printing, sublimation, heat transfer and DTF printing on T-shirts, hoodies, trousers, jackets, towels and fabric. Export quality, fast turnaround, sample first.{% endblock %}
+{% block description %}{{ bp.name }}, {{ bp.city|default:'Karachi' }}: 20+ years of fabric printing for customers across Pakistan, with capacity for 20,000+ pieces a day – machine screen printing, table printing, sublimation, heat transfer and DTF printing on T-shirts, hoodies, trousers, jackets, towels and fabric. Export quality, fast turnaround, sample first.{% endblock %}
 {% block og_title %}{{ bp.name }} · {{ bp.tagline|default:'All kind of fabric printing' }}{% endblock %}
 {% block og_description %}20+ years of export-quality screen, table, sublimation, heat-transfer and DTF printing for customers across Pakistan. Send your design for a quotation.{% endblock %}
 
@@ -19,6 +19,7 @@
         heat-transfer and DTF printing on their T-shirts, hoodies, trousers, jackets, towels and fabric.
         Export-quality prints, fast turnaround – and every order sampled, approved by you and quality-checked before bulk delivery.</p>
       <ul class="hero-badges enter" style="--d:4" aria-label="Why Mehran Prints">
+        <li><b>20,000+</b> pieces a day</li>
         <li><b>20+</b> years in operation</li>
         <li>Serving customers across Pakistan</li>
         <li>Export-quality prints</li>
@@ -68,6 +69,7 @@
           <div><dt>Works on</dt><dd>{{ x.works_on|join:", " }}</dd></div>
           <div><dt>Finish</dt><dd>{{ x.finish }}</dd></div>
         </dl>
+        {% if x.equipment %}<div class="tech-kit">{% for n, l in x.equipment.stats %}<div><b>{{ n }}</b><span>{{ l }}</span></div>{% endfor %}</div>{% endif %}
         <div class="tech-cta">
           <a class="btn btn-tech" href="{% url 'service' x.slug %}">Explore {{ x.ask }} <span class="arrow">→</span></a>
           <a class="btn btn-line pick-tech" href="#enquiry" data-tech="{{ x.db }}">Get a quote</a>
@@ -75,6 +77,7 @@
       </div>
       <div class="tech-vis reveal" style="--d:1">{% include "website/_media.html" with v=x %}</div>
     </div>
+    {% if x.portfolio %}<div class="wrap">{% include "website/_portfolio.html" with v=x %}</div>{% endif %}
   </section>
   {% endfor %}
 

@@ -88,8 +88,23 @@ def _service(request, t, errors=None, post=None, status=200):
     return render(request, "website/service.html", ctx, status=status)
 
 
+PHOTO_DIR = settings.BASE_DIR / "static" / "website" / "img" / "photos"
+
+
+def _slides(t):
+    """A method's photos, shown one after another: <slug>.jpg, then <slug>-2.jpg, <slug>-3.jpg … if they exist."""
+    extra = []
+    for f in PHOTO_DIR.glob(f"{t['slug']}-*"):
+        num = f.stem[len(t["slug"]) + 1:]
+        if num.isdigit() and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+            extra.append((int(num), f"website/img/photos/{f.name}"))
+    return [t["photo"]] + [path for _, path in sorted(extra)]
+
+
 def _common(request, errors=None, post=None, preselect=None):
     bp = BusinessProfile.get()
+    for t in TECHNIQUES:
+        t["slides"] = _slides(t)
     hello = "Assalam-o-Alaikum Mehran Prints, I'd like a quotation for printing" + (
         f" ({preselect['ask']})." if preselect else ".")
     techniques = list(Technique.objects.filter(is_active=True))

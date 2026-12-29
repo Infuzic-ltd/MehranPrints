@@ -81,6 +81,12 @@
 
 <button class="to-top" type="button" aria-label="Back to top" hidden>↑</button>
 {% if wa %}<a class="wa-float" href="{{ wa }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">{% include "website/_wa.html" %}</a>{% endif %}
+<dialog class="lb" aria-label="Photo viewer">
+  <button type="button" class="lb-x" aria-label="Close">✕</button>
+  <button type="button" class="lb-prev" aria-label="Previous photo">‹</button>
+  <figure><img alt=""><figcaption><span class="lb-cap"></span><span class="lb-n"></span></figcaption></figure>
+  <button type="button" class="lb-next" aria-label="Next photo">›</button>
+</dialog>
 <div class="toast" role="status" aria-live="polite" hidden></div>
 <script src="{% static 'website/js/site.js' %}" defer></script>
 </body>

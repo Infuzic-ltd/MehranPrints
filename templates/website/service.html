@@ -25,15 +25,15 @@
   </section>
 
   <nav class="subnav" aria-label="On this page"><div class="wrap subnav-in">
-    <a href="#overview">Overview</a><a href="#how">How it works</a><a href="#best">Best for</a><a href="#finder">Right for me?</a>
+    <a href="#overview">Why us</a>{% if t.equipment %}<a href="#machines">Machines</a>{% endif %}{% if t.portfolio %}<a href="#work">Showcase</a>{% endif %}<a href="#how">Our process</a><a href="#best">Best for</a><a href="#finder">Right for me?</a>
     <a href="#compare">Compare</a><a href="#faq">FAQ</a><a class="subnav-cta" href="#enquiry">Get a quote</a></div></nav>
 
   <!-- ======================= what it is ======================= -->
   <section class="sec" id="overview">
     <div class="wrap ov">
       <div class="reveal">
-        <p class="eyebrow dark">What it is</p>
-        <h2>What is {{ t.ask }}?</h2>
+        <p class="eyebrow dark">Why Mehran Prints</p>
+        <h2>{% if t.pitch_title %}{{ t.pitch_title }}{% else %}Why choose us for {{ t.ask }}{% endif %}</h2>
         <p class="ov-intro">{{ t.intro }}</p>
         <dl class="facts">{% for label, v in facts %}<div><dt>{{ label }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
       </div>
@@ -41,10 +41,13 @@
     </div>
   </section>
 
+  {% if t.equipment %}{% include "website/_machines.html" %}{% endif %}
+  {% if t.portfolio %}<section class="sec" id="work"><div class="wrap">{% include "website/_portfolio.html" with v=t %}</div></section>{% endif %}
+
   <!-- ======================= how it works: step player ======================= -->
   <section class="sec sec-tint" id="how">
     <div class="wrap">
-      <header class="sec-h reveal"><p class="eyebrow dark">How it works</p><h2>How {{ t.ask }} works, step by step</h2></header>
+      <header class="sec-h reveal"><p class="eyebrow dark">Our process</p><h2>How we deliver your {{ t.ask }} order</h2></header>
       <div class="stepper reveal">
         <ol class="st-list">
           {% for title, text in t.steps %}
@@ -73,7 +76,7 @@
         <div class="b-card reveal" style="--d:2"><img src="{% static 'erp/icons/color/sparkles.svg' %}" alt=""><h3>Finish</h3><p>{{ t.finish }}</p></div>
       </div>
       <div class="pros">
-        <div class="pc pc-pro reveal"><h3>Strengths</h3><ul>{% for s in t.strengths %}<li>{{ s }}</li>{% endfor %}</ul></div>
+        <div class="pc pc-pro reveal"><h3>What you get</h3><ul>{% for s in t.strengths %}<li>{{ s }}</li>{% endfor %}</ul></div>
         <div class="pc pc-note reveal" style="--d:1"><h3>Good to know</h3><ul>{% for s in t.good_to_know %}<li>{{ s }}</li>{% endfor %}</ul></div>
       </div>
       <div class="products reveal">

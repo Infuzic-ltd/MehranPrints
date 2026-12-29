@@ -1,7 +1,8 @@
 {% load static %}{# A method's photo, with its animated drawing tucked into the corner. v = the technique. #}
 <div class="tech-media">
-  <figure class="tech-photo">
-    <img src="{% static v.photo %}" alt="{{ v.photo_alt }}" loading="lazy" decoding="async" style="object-position:{{ v.photo_pos }}">
+  <figure class="tech-photo{% if v.slides|length > 1 %} slides{% endif %}">
+    {% for src in v.slides %}<img src="{% static src %}" alt="{% if forloop.first %}{{ v.photo_alt }}{% else %}{{ v.name }} at Mehran Prints – photo {{ forloop.counter }}{% endif %}" loading="lazy" decoding="async"{% if forloop.first %} class="on" style="object-position:{{ v.photo_pos }}"{% endif %}>{% endfor %}
+    {% if v.slides|length > 1 %}<span class="ts-dots" aria-hidden="true">{% for src in v.slides %}<i{% if forloop.first %} class="on"{% endif %}></i>{% endfor %}</span>{% endif %}
     {% for c in v.chips %}<span class="vis-chip c{{ forloop.counter }}" aria-hidden="true">{{ c }}</span>{% endfor %}
   </figure>
   <div class="tech-inset">{% include "website/_visual.html" with v=v inset=True %}</div>

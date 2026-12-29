@@ -1,0 +1,16 @@
+{% load static %}{# Showcase for a method: an endless, smoothly moving band of photos (like the photo strip). Tap a photo to see it large. v = the technique. #}
+<div class="folio reveal" id="{{ v.slug }}-work" style="--a:{{ v.accent }};--a2:{{ v.accent2 }};--n:{{ v.portfolio|length }}">
+  <div class="folio-head">
+    <p class="eyebrow dark">Showcase · {{ v.short }}</p><h3 class="folio-title">{{ v.portfolio_title }}</h3>
+  </div>
+  <div class="folio-view" role="region" aria-label="{{ v.portfolio_title }}: photos">
+    <div class="folio-track">
+      {% for f, cap in v.portfolio %}{% with src='website/img/portfolio/'|add:v.slug|add:'/'|add:f %}
+      <figure class="folio-item"><button type="button" class="folio-open" data-i="{{ forloop.counter0 }}" data-src="{% static src %}" data-cap="{{ cap }}" aria-label="View larger: {{ cap }}"><img src="{% static src %}" alt="{{ cap }}" loading="lazy" decoding="async" draggable="false"></button>
+        <figcaption>{{ cap }}</figcaption></figure>{% endwith %}{% endfor %}
+      {% for f, cap in v.portfolio %}{% with src='website/img/portfolio/'|add:v.slug|add:'/'|add:f %}
+      <figure class="folio-item clone" aria-hidden="true"><button type="button" class="folio-open" data-i="{{ forloop.counter0 }}" data-src="{% static src %}" data-cap="{{ cap }}" tabindex="-1"><img src="{% static src %}" alt="" loading="lazy" decoding="async" draggable="false"></button>
+        <figcaption>{{ cap }}</figcaption></figure>{% endwith %}{% endfor %}
+    </div>
+  </div>
+</div>
