@@ -208,7 +208,7 @@ TECHNIQUES = [
                       ("04.jpg", "Jacket · Highlight logo with heat transfer"),
                       ("05.png", "T-shirt · Multicolour print with heat transfer"),
                       ("06.jpg", "Hoodie · chest logo"),
-                      ("07.jpg", "Jacket · multi-colour print"),
+                      ("07.jpg", "T-shirt · multi-colour print"),
                       ("08.jpg", "Sportswear · Shiny silicone print"),
                       ("09.jpg", "Jersey · Multicolour print"),
                       ("10.jpg", "Hoodie · chest special puff print"),],
