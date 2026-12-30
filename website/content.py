@@ -202,11 +202,16 @@ TECHNIQUES = [
         # Showcase carousel – files in static/website/img/portfolio/heat-transfer/. Sample Pexels stock for now
         # (IDs 16678677, 37249209, 21820216, 5184688, 40489941) – swap in your own.
         "portfolio_title": "SEE SOME OF OUR HEAT TRANSFER WORK",
-        "portfolio": [("01.jpg", "Jersey · name and number on the back"),
-                      ("02.jpg", "Football shirt · name and number"),
-                      ("03.jpg", "Windbreaker jacket · chest logo"),
-                      ("04.jpg", "Baseball jersey · bold number"),
-                      ("05.jpg", "Team kits · names, numbers and logos")],
+        "portfolio": [("01.jpg", "Hoodie · High density print with crisp edges"),
+                      ("02.jpg", "Jogger · Special high density print with heat transfer"),
+                      ("03.jpg", "jogger · chest logo"),
+                      ("04.jpg", "Jacket · Highlight logo with heat transfer"),
+                      ("05.png", "T-shirt · Multicolour print with heat transfer"),
+                      ("06.jpg", "Hoodie · chest logo"),
+                      ("07.jpg", "Jacket · multi-colour print"),
+                      ("08.jpg", "Sportswear · Shiny silicone print"),
+                      ("09.jpg", "Jersey · Multicolour print"),
+                      ("10.jpg", "Hoodie · chest special puff print"),],
     },
     {
         "slug": "sublimation", "photo": "website/img/photos/sublimation.jpg", "photo_alt": "Printed fabric running through a roll printing machine", "photo_pos": "center 45%", "chips": ["Unlimited colours", "No feel"],
