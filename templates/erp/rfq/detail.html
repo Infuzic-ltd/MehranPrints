@@ -17,7 +17,7 @@
       {% for it in items %}
       <tr>
         <td>{% if it.reference %}<a href="{{ it.reference.url }}" target="_blank"><img class="ref-thumb" src="{{ it.reference.url }}" alt=""></a>{% else %}<div class="ref-thumb none">{% icon it.product_type.icon 34 %}</div>{% endif %}</td>
-        <td><b>{{ it.design_name }}</b><div class="dim" style="font-size:12px">{{ it.product_type }} · {{ it.technique }} · {{ it.print_position }}<br>{{ it.print_colors }} print colour{{ it.print_colors|pluralize }}{% if it.print_size %} · {{ it.print_size }}{% endif %}</div>
+        <td><b>{{ it.design_name }}</b><div class="dim" style="font-size:12px">{{ it.product_type }} · {{ it.technique }} · {{ it.print_position }}{% if it.colours_label or it.print_size %}<br>{{ it.colours_label }}{% if it.colours_label and it.print_size %} · {% endif %}{{ it.print_size }}{% endif %}</div>
           {% if it.body_colors %}<div style="margin-top:6px">{% for n, h in it.body_colors %}<span class="cp-chip sm"><i style="background:{{ h }}"></i>{{ n }}</span>{% endfor %}</div>{% endif %}
           {% if it.notes %}<div class="dim" style="font-size:12px;margin-top:4px">“{{ it.notes }}”</div>{% endif %}</td>
         <td><input class="kin" name="qty-{{ it.pk }}" inputmode="numeric" value="{{ it.quantity }}" title="Expected qty – from the enquiry" required {% if not editable %}disabled{% endif %}></td>

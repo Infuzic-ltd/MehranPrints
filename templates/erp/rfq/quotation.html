@@ -35,7 +35,7 @@
     {% for it in items %}
     <tr><td>{{ forloop.counter }}</td>
       <td>{% if it.reference %}<img class="ref" src="{{ it.reference.url }}" alt="">{% else %}<div class="noref">no image</div>{% endif %}</td>
-      <td><b>{{ it.design_name }}</b><br>{{ it.product_type }} · {{ it.technique }}<br>{{ it.print_position }} · {{ it.print_colors }} colour{{ it.print_colors|pluralize }}{% if it.print_size %} · {{ it.print_size }}{% endif %}
+      <td><b>{{ it.design_name }}</b><br>{{ it.product_type }} · {{ it.technique }}<br>{{ it.print_position }}{% if it.colours_label %} · {{ it.colours_label }}{% endif %}{% if it.print_size %} · {{ it.print_size }}{% endif %}
         {% if it.body_colors %}<br>Body: {% for n, h in it.body_colors %}<span class="dot" style="background:{{ h }}"></span>{{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
         {% if it.notes %}<br><i>{{ it.notes }}</i>{% endif %}</td>
       <td class="col-exp" style="text-align:right">{{ it.quantity|intcomma }}</td>

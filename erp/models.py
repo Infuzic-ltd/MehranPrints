@@ -635,7 +635,8 @@ class EnquiryItem(models.Model):
     technique = models.ForeignKey(Technique, on_delete=models.PROTECT)
     design_name = models.CharField(max_length=120)
     print_position = models.CharField(max_length=60, default="Front")
-    print_colors = models.PositiveSmallIntegerField("Print colours", default=1)
+    print_colors = models.CharField("Print colours", max_length=40, blank=True,
+                                    help_text="e.g. 4 or Multicolour – empty = not shown on the quotation")
     print_size = models.CharField(max_length=40, blank=True, help_text="e.g. A4, 10 x 12 in")
     body_colors = models.JSONField(default=list, blank=True)
     quantity = models.PositiveIntegerField("Expected qty", help_text="What the customer expects, from the enquiry")
@@ -655,6 +656,14 @@ class EnquiryItem(models.Model):
     def amount(self):
         """Final rate × final qty; None ("NA") until both are known."""
         return None if self.final_qty is None or self.unit_price is None else self.unit_price * self.final_qty
+
+    @property
+    def colours_label(self):
+        """"1 colour", "4 colours", "Multicolour" or "" – a plain number gets the word colour(s) added."""
+        v = (self.print_colors or "").strip()
+        if v.isdigit():
+            return f"{v} colour" + ("" if v == "1" else "s")
+        return v
 
     @property
     def expected_rate(self):

@@ -38,7 +38,7 @@
   </div>
   <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:10px">
     <div class="field"><label>{% bi "Position" %}</label><select class="kin" name="items-__i__-position">{% for p in positions %}<option>{{ p }}</option>{% endfor %}</select></div>
-    <div class="field"><label>{% bi "Print colours" %}</label><input class="kin" name="items-__i__-print_colors" inputmode="numeric" value="1"></div>
+    <div class="field"><label>{% bi "Print colours" %}</label><input class="kin" name="items-__i__-print_colors" maxlength="40" placeholder="4 / Multicolour" title="A number or any text – leave empty to keep it off the quotation"></div>
     <div class="field"><label>{% bi "Print size" %}</label><input class="kin" name="items-__i__-print_size" placeholder="A4 / 10×12 in"></div>
     <div class="field"><label>{% bi "Quantity (pcs)" %}</label><input class="kin" name="items-__i__-qty" inputmode="numeric" placeholder="5000" required></div>
   </div>

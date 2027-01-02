@@ -49,7 +49,7 @@ def rfq_new(request):
                     enquiry=e, design_name=f("design_name").strip()[:120],
                     product_type=get_object_or_404(ProductType, pk=to_int(f("product"))),
                     technique=get_object_or_404(Technique, pk=to_int(f("technique"))),
-                    print_position=f("position", "Front")[:60], print_colors=to_int(f("print_colors"), 1) or 1,
+                    print_position=f("position", "Front")[:60], print_colors=f("print_colors").strip()[:40],
                     print_size=f("print_size")[:40], quantity=to_int(f("qty"), 0) or 1,
                     body_colors=parse_colors(p.getlist(f"items-{i}-colors")),
                     reference=request.FILES.get(f"items-{i}-reference") or "", notes=f("notes")[:200],

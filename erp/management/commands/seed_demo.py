@@ -703,7 +703,7 @@ class Command(BaseCommand):
             e.save()
             for design, pname, tname, qty, pc, size, price in lines:
                 it = EnquiryItem(enquiry=e, product_type=prod[pname], technique=tech[tname], design_name=design,
-                                 print_colors=pc, print_size=size, quantity=qty, unit_price=price,
+                                 print_colors=str(pc), print_size=size, quantity=qty, unit_price=price,
                                  body_colors=[list(c) for c in rnd.sample(BODY_COLORS[:12], rnd.randint(1, 3))])
                 it.reference.save(f"ref-{e.rfq_no}-{design[:10]}.png", ContentFile(_ref_image(design, rnd)), save=False)
                 it.save()
