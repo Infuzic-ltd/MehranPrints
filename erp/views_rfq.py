@@ -1,4 +1,5 @@
 """Enquiries (RFQ) → priced quotation → jobs."""
+import re
 from urllib.parse import quote
 
 from django.contrib import messages
@@ -9,7 +10,7 @@ from django.utils import timezone
 
 from .access import require
 from .helpers import parse_colors, resolve_customer, to_date, to_int, to_money
-from .models import BODY_COLORS, Customer, Enquiry, EnquiryItem, Event, Order, ProductType, Technique
+from .models import BODY_COLORS, Customer, Enquiry, EnquiryItem, Event, Order, ProductType, TeamMember, Technique
 from .models_finance import BusinessProfile
 
 POSITIONS = ["Front", "Back", "Front + Back", "Left chest", "Sleeve", "All over", "Leg", "Border"]
@@ -62,6 +63,15 @@ def rfq_new(request):
     })
 
 
+def parse_rate_range(v):
+    """"25-30", "25 – 30", "25 to 30" or "25" -> (from, to); ("", "") -> (None, None)."""
+    nums = [to_money(n) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", str(v or ""))][:2]
+    if not nums:
+        return None, None
+    lo, hi = min(nums), max(nums)
+    return lo, (hi if hi != lo else None)
+
+
 @require("rfq")
 def rfq_detail(request, pk):
     e = get_object_or_404(Enquiry.objects.select_related("customer", "created_by", "quoted_by"), pk=pk)
@@ -75,18 +85,22 @@ def rfq_detail(request, pk):
                 it.quantity = to_int(p.get(f"qty-{it.pk}"), 0) or it.quantity
                 final = (p.get(f"final-{it.pk}") or "").strip()
                 it.final_qty = (to_int(final, 0) or None) if final else None
-                it.save(update_fields=["unit_price", "quantity", "final_qty"])
+                it.rate_from, it.rate_to = parse_rate_range(p.get(f"erate-{it.pk}"))
+                it.save(update_fields=["unit_price", "quantity", "final_qty", "rate_from", "rate_to"])
             e.print_expected_qty = p.get("print_expected_qty") == "1"
             e.print_final_qty = p.get("print_final_qty") == "1"
+            e.print_expected_rate = p.get("print_expected_rate") == "1"
+            e.print_final_rate = p.get("print_final_rate") == "1"
+            e.quote_contact = TeamMember.objects.filter(pk=to_int(p.get("quote_contact"))).first()
             e.screen_charges = to_money(p.get("screen_charges"))
             e.sample_charges = to_money(p.get("sample_charges"))
             e.delivery_days = to_int(p.get("delivery_days"), 0) or None  # empty = leave the line off
             e.valid_until = to_date(p.get("valid_until"))
             e.terms = p.get("terms", "")
             if action == "submit":
-                if not all(it.unit_price for it in items):
+                if not all(it.unit_price or it.rate_from for it in items):
                     e.save()
-                    messages.warning(request, "Add a price for every design before submitting.")
+                    messages.warning(request, "Add a final or expected rate for every design before submitting.")
                     return redirect("rfq_detail", pk=e.pk)
                 e.issue_quote_no()
                 e.status, e.quoted_at, e.quoted_by = "quoted", timezone.now(), request.member
@@ -124,15 +138,22 @@ def rfq_detail(request, pk):
 
     def wa_line(it):
         qty = f"{it.final_qty:,} pcs" if it.final_qty is not None else f"expected {it.quantity:,} pcs"
-        return f"• {it.design_name} ({it.product_type}) – {qty} @ Rs {it.unit_price or 0:,.2f}/pc"
+        rate = f"Rs {it.unit_price:,.2f}/pc" if it.unit_price is not None else f"Rs {it.expected_rate}/pc (expected)"
+        return f"• {it.design_name} ({it.product_type}) – {qty} @ {rate}"
+    est = e.est_total
+    pending = " and ".join(w for w, on in (("quantity", e.qty_pending), ("rate", e.rate_pending)) if on)
     total = (f"Total: Rs {e.grand_total:,.2f}" if e.grand_total is not None
-             else "Total: depends on the final quantity")
+             else f"Estimated total: Rs {est[0]:,.0f}" + (f" – {est[1]:,.0f}" if est[1] != est[0] else "") +
+             f" (final amount depends on the final {pending})" if est
+             else f"Total: depends on the final {pending}")
     wa_text = (f"Assalam-o-Alaikum {e.contact_person or e.customer.name},\nQuotation {e.quote_no} from Mehran Prints:\n" +
                "\n".join(wa_line(it) for it in items) +
                f"\n{total}" + (f" · Delivery {e.delivery_days} days after approval." if e.delivery_days else ".")
                ) if e.quote_no else ""
     return render(request, "erp/rfq/detail.html", {
         "e": e, "items": items, "editable": e.status in ("new", "quoted"),
+        "team": [m for m in TeamMember.objects.select_related("user") if m.is_active or m.pk == e.quote_contact_id],
+        "contact_pick": e.quote_contact_id if (e.quote_contact_id or e.quote_no) else request.member.pk,
         "wa_link": f"https://wa.me/{e.customer.whatsapp}?text={quote(wa_text)}" if e.customer.whatsapp and wa_text else "",
         "jobs": Order.objects.filter(enquiry_item__enquiry=e),
     })

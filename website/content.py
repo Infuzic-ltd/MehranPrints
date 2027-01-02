@@ -306,6 +306,8 @@ TECHNIQUES = [
                       ("07.jpg", "Sweatshirt · printed text")],
     },
 ]
+
+
 BY_SLUG = {t["slug"]: t for t in TECHNIQUES}
 
 # Social accounts – shown in the footer and told to Google / AI tools ("sameAs") as the business's official profiles.

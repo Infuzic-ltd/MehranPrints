@@ -554,6 +554,11 @@ class Enquiry(models.Model):
                                                    "Fabric / garments supplied by customer.")
     print_expected_qty = models.BooleanField("Show expected qty on print", default=True)
     print_final_qty = models.BooleanField("Show final qty on print", default=True)
+    print_expected_rate = models.BooleanField("Show expected rate on print", default=True)
+    print_final_rate = models.BooleanField("Show final rate on print", default=True)
+    # who the customer should call – printed in the quotation's "From" box (empty = no contact line)
+    quote_contact = models.ForeignKey(TeamMember, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                      verbose_name="Contact on quotation")
 
     class Meta:
         ordering = ["-created_at"]
@@ -584,9 +589,31 @@ class Enquiry(models.Model):
         return any(i.final_qty is None for i in self.items.all())
 
     @property
+    def rate_pending(self):
+        """True while any design has only an expected rate (no final rate yet)."""
+        return any(i.unit_price is None for i in self.items.all())
+
+    @property
     def grand_total(self):
-        """None until every design has a final qty."""
-        return None if self.qty_pending else self.items_total + self.screen_charges + self.sample_charges
+        """None until every design has a final qty and a final rate."""
+        if self.qty_pending or self.rate_pending:
+            return None
+        return self.items_total + self.screen_charges + self.sample_charges
+
+    @property
+    def est_total(self):
+        """(low, high) estimate while the total is still NA – from final or expected qty and rates; None if a line has no rate."""
+        lo = hi = self.screen_charges + self.sample_charges
+        for i in self.items.all():
+            r = i.est_amount
+            if r is None:
+                return None
+            lo, hi = lo + r[0], hi + r[1]
+        return lo, hi
+
+    @property
+    def has_expected_rates(self):
+        return any(i.rate_from is not None for i in self.items.all())
 
     @property
     def total_qty(self):
@@ -599,7 +626,7 @@ class Enquiry(models.Model):
     @property
     def is_priced(self):
         items = list(self.items.all())
-        return bool(items) and all(i.unit_price for i in items)
+        return bool(items) and all(i.unit_price or i.rate_from for i in items)
 
 
 class EnquiryItem(models.Model):
@@ -614,7 +641,10 @@ class EnquiryItem(models.Model):
     quantity = models.PositiveIntegerField("Expected qty", help_text="What the customer expects, from the enquiry")
     final_qty = models.PositiveIntegerField("Final qty", null=True, blank=True,
                                             help_text="Confirmed quantity – the line amount is worked out on this")
-    unit_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    unit_price = models.DecimalField("Final rate", max_digits=10, decimal_places=2, null=True, blank=True)
+    # expected rate while the final rate isn't confirmed, e.g. Rs 25–30 (rate_to empty = one figure)
+    rate_from = models.DecimalField("Expected rate from", max_digits=10, decimal_places=2, null=True, blank=True)
+    rate_to = models.DecimalField("Expected rate to", max_digits=10, decimal_places=2, null=True, blank=True)
     reference = models.ImageField("Design reference", upload_to="rfq/", blank=True)
     notes = models.CharField(max_length=200, blank=True)
 
@@ -623,8 +653,28 @@ class EnquiryItem(models.Model):
 
     @property
     def amount(self):
-        """Rate × final qty; None ("NA") until the final qty is known."""
-        return None if self.final_qty is None else (self.unit_price or 0) * self.final_qty
+        """Final rate × final qty; None ("NA") until both are known."""
+        return None if self.final_qty is None or self.unit_price is None else self.unit_price * self.final_qty
+
+    @property
+    def expected_rate(self):
+        """"25 – 30", "25" or "" – for display."""
+        f = lambda d: f"{d:,.2f}".rstrip("0").rstrip(".")
+        if self.rate_from is None:
+            return ""
+        return f(self.rate_from) + (f" – {f(self.rate_to)}" if self.rate_to and self.rate_to != self.rate_from else "")
+
+    @property
+    def est_amount(self):
+        """(low, high) for this line: the amount if known, else rate(s) × final or expected qty; None with no rate at all."""
+        if self.amount is not None:
+            return self.amount, self.amount
+        q = self.job_qty
+        if self.unit_price is not None:
+            return self.unit_price * q, self.unit_price * q
+        if self.rate_from is None:
+            return None
+        return self.rate_from * q, (self.rate_to or self.rate_from) * q
 
     @property
     def job_qty(self):

@@ -4,13 +4,15 @@
 <link rel="stylesheet" href="{% static 'erp/css/app.css' %}">
 <link rel="stylesheet" href="{% static 'erp/css/print.css' %}">
 </head>
-<body class="doc-body{% if not e.print_expected_qty %} hide-exp{% endif %}{% if not e.print_final_qty %} hide-fin{% endif %}"{% if auto_print %} data-autoprint="1"{% endif %}>
+<body class="doc-body{% if not e.print_expected_qty %} hide-exp{% endif %}{% if not e.print_final_qty %} hide-fin{% endif %}{% if not e.print_expected_rate or not e.has_expected_rates %} hide-erate{% endif %}{% if not e.print_final_rate %} hide-rate{% endif %}"{% if auto_print %} data-autoprint="1"{% endif %}>
 <div class="doc-bar no-print">
   <button class="btn primary" onclick="print()">{% ui 'printer' %} {% bi "Print / Save as PDF" %}</button>
   <a class="btn" href="{% url 'rfq_detail' e.pk %}">{% ui 'arrow-left' %} {% bi "Back to enquiry" %}</a>{% docno "quote" e text="Change quotation no." %}{% include "erp/_messages.html" %}
   <span class="doc-cols">{% bi "Show on print" %}:
     <label><input type="checkbox" data-col="exp" {% if e.print_expected_qty %}checked{% endif %}> {% bi "Expected qty" %}</label>
-    <label><input type="checkbox" data-col="fin" {% if e.print_final_qty %}checked{% endif %}> {% bi "Final qty" %}</label></span>
+    <label><input type="checkbox" data-col="fin" {% if e.print_final_qty %}checked{% endif %}> {% bi "Final qty" %}</label>
+    {% if e.has_expected_rates %}<label><input type="checkbox" data-col="erate" {% if e.print_expected_rate %}checked{% endif %}> {% bi "Expected rate" %}</label>{% endif %}
+    <label><input type="checkbox" data-col="rate" {% if e.print_final_rate %}checked{% endif %}> {% bi "Final rate" %}</label></span>
 </div>
 <div class="a4 has-band">
   <header class="doc-h">
@@ -25,10 +27,10 @@
   </div>
   <div class="doc-parties">
     <div><small>Prepared for</small><b>{{ e.customer.name }}</b>{% if e.contact_person %}<span>Attn: {{ e.contact_person }}</span>{% endif %}<span>{{ e.customer.address }} {{ e.customer.city }}</span></div>
-    <div><small>From</small><b>Mehran Prints</b><span>All kind of fabric printing</span>{% if e.quoted_by %}<span>Contact: {{ e.quoted_by }}{% if e.quoted_by.phone %} · {{ e.quoted_by.phone }}{% endif %}</span>{% endif %}</div>
+    <div><small>From</small><b>Mehran Prints</b><span>All kind of fabric printing</span>{% if e.quote_contact %}<span>Contact: {{ e.quote_contact }}{% if e.quote_contact.phone %} · {{ e.quote_contact.phone }}{% endif %}</span>{% endif %}</div>
   </div>
   <table class="doc-table">
-    <thead><tr><th style="width:26px">#</th><th style="width:80px">Design ref.</th><th>Description</th><th class="col-exp" style="text-align:right">Expected qty</th><th class="col-fin" style="text-align:right">Final qty</th><th style="text-align:right">Rate (Rs)</th><th style="text-align:right">Amount (Rs)</th></tr></thead>
+    <thead><tr><th style="width:26px">#</th><th style="width:80px">Design ref.</th><th>Description</th><th class="col-exp" style="text-align:right">Expected qty</th><th class="col-fin" style="text-align:right">Final qty</th><th class="col-erate" style="text-align:right">Expected rate (Rs)</th><th class="col-rate" style="text-align:right">{% if e.has_expected_rates %}Final rate{% else %}Rate{% endif %} (Rs)</th><th style="text-align:right">Amount (Rs)</th></tr></thead>
     <tbody>
     {% for it in items %}
     <tr><td>{{ forloop.counter }}</td>
@@ -38,22 +40,24 @@
         {% if it.notes %}<br><i>{{ it.notes }}</i>{% endif %}</td>
       <td class="col-exp" style="text-align:right">{{ it.quantity|intcomma }}</td>
       <td class="col-fin" style="text-align:right">{% if it.final_qty is None %}–{% else %}{{ it.final_qty|intcomma }}{% endif %}</td>
-      <td style="text-align:right">{{ it.unit_price|default_if_none:0|floatformat:2|intcomma }}</td>
-      <td style="text-align:right">{% if it.amount is None %}<b>NA</b><br><small class="na-sub">depends on final qty</small>{% else %}<b>{{ it.amount|floatformat:2|intcomma }}</b>{% endif %}</td></tr>
+      <td class="col-erate" style="text-align:right">{{ it.expected_rate|default:"–" }}</td>
+      <td class="col-rate" style="text-align:right">{% if it.unit_price is None %}–{% else %}{{ it.unit_price|floatformat:2|intcomma }}{% endif %}</td>
+      <td style="text-align:right">{% if it.amount is None %}<b>NA</b>{% with r=it.est_amount %}{% if r %}<small class="est">≈ {{ r.0|floatformat:0|intcomma }}{% if r.1 != r.0 %} – {{ r.1|floatformat:0|intcomma }}{% endif %}</small>{% endif %}{% endwith %}<small class="na-sub">depends on final {% if it.final_qty is None and it.unit_price is None %}qty &amp; rate{% elif it.final_qty is None %}qty{% else %}rate{% endif %}</small>{% else %}<b>{{ it.amount|floatformat:2|intcomma }}</b>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
   <div class="doc-totals">
-    <div><span>Subtotal</span><b>{% if e.qty_pending %}NA{% else %}Rs {{ e.items_total|floatformat:2|intcomma }}{% endif %}</b></div>
+    <div><span>Subtotal</span><b>{% if e.qty_pending or e.rate_pending %}NA{% else %}Rs {{ e.items_total|floatformat:2|intcomma }}{% endif %}</b></div>
     {% if e.screen_charges %}<div><span>Screen / setup (one-time)</span><b>Rs {{ e.screen_charges|floatformat:2|intcomma }}</b></div>{% endif %}
     {% if e.sample_charges %}<div><span>Sample charges</span><b>Rs {{ e.sample_charges|floatformat:2|intcomma }}</b></div>{% endif %}
     <div class="grand"><span>Total</span><span>{% if e.grand_total is None %}NA{% else %}Rs {{ e.grand_total|floatformat:2|intcomma }}{% endif %}</span></div>
-    {% if e.qty_pending %}<p class="doc-na-note">Note: the total amount depends on the final quantity. Lines marked NA will be charged at the rate shown × the final quantity.</p>{% endif %}
+    {% if e.grand_total is None %}{% with r=e.est_total %}{% if r %}<div class="est-row"><span>Estimated total</span><b>Rs {{ r.0|floatformat:0|intcomma }}{% if r.1 != r.0 %} – {{ r.1|floatformat:0|intcomma }}{% endif %}</b></div>{% endif %}{% endwith %}
+    <p class="doc-na-note">Note: the total amount depends on the final {% if e.qty_pending and e.rate_pending %}quantity and rate{% elif e.qty_pending %}quantity{% else %}rate{% endif %}. Lines marked NA will be charged at the final rate × the final quantity.</p>{% endif %}
   </div>
   <div class="doc-terms">
     <div>{% if e.delivery_days or e.terms %}<h4>Terms & conditions</h4><p>{% if e.delivery_days %}Delivery: {{ e.delivery_days }} working days after sample approval and receipt of bulk stock.
 {% endif %}{{ e.terms }}</p>{% endif %}</div>
-    <div class="doc-sign" style="grid-template-columns:1fr;margin-top:40px"><div><span></span>For Mehran Prints{% if e.quoted_by %} – <b>{{ e.quoted_by }}</b>{% endif %}</div></div>
+    <div class="doc-sign" style="grid-template-columns:1fr;margin-top:40px"><div><span></span>For Mehran Prints{% if e.quote_contact %} – <b>{{ e.quote_contact }}</b>{% endif %}</div></div>
   </div>
   {% if bp_note %}<p class="doc-note">Note: {{ bp_note }}</p>{% endif %}
   {% doc_band pin=True %}

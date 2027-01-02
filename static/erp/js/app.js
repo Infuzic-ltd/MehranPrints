@@ -806,19 +806,33 @@
     const money = (v) => "Rs " + v.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const num = (v) => parseFloat(String(v).replace(/[,\s]/g, "")) || 0;
     const NA = '<span class="na">NA</span>';
+    const whole = (v) => "Rs " + Math.round(v).toLocaleString("en-PK");
+    const range = (lo, hi) => whole(lo) + (Math.round(hi) !== Math.round(lo) ? " – " + Math.round(hi).toLocaleString("en-PK") : "");
+    const rates = (v) => (String(v).match(/\d[\d,]*(?:\.\d+)?/g) || []).slice(0, 2).map(num); // "25-30" -> [25, 30]
     const calc = () => {
-      let sub = 0, pending = false;
+      // the amount is FINAL rate × FINAL qty; until both are known the line is NA, with an estimate
+      // from the expected qty / expected rate when there is one
+      let sub = 0, pending = false, lo = 0, hi = 0, estOk = true;
       $$("input.price", priceForm).forEach((i) => {
-        // the amount is rate × FINAL qty; with no final qty yet the line is NA
-        const fin = $(`input.final[data-item="${i.dataset.item}"]`, priceForm);
-        const cell = $(`[data-amount="${i.dataset.item}"]`, priceForm);
-        if (!fin || !fin.value.trim()) { pending = true; if (cell) cell.innerHTML = NA; return; }
-        const amt = num(i.value) * Math.floor(num(fin.value)); sub += amt;
-        if (cell) cell.textContent = money(amt);
+        const id = i.dataset.item, f = (c) => $(`input.${c}[data-item="${id}"]`, priceForm) || $(`input[name="${c}-${id}"]`, priceForm);
+        const fin = f("final"), exp = f("qty"), er = rates((f("erate") || {}).value || "");
+        const cell = $(`[data-amount="${id}"]`, priceForm);
+        const hasFin = fin && fin.value.trim(), hasRate = i.value.trim() !== "";
+        const q = Math.floor(num(hasFin ? fin.value : (exp ? exp.value : 0)));
+        if (hasFin && hasRate) {
+          const amt = num(i.value) * q; sub += amt; lo += amt; hi += amt;
+          if (cell) cell.textContent = money(amt); return;
+        }
+        pending = true;
+        const r = hasRate ? [num(i.value), num(i.value)] : er.length ? [Math.min(...er), Math.max(...er)] : null;
+        if (!r) { estOk = false; if (cell) cell.innerHTML = NA; return; }
+        lo += r[0] * q; hi += r[1] * q;
+        if (cell) cell.innerHTML = NA + `<small class="est">≈ ${range(r[0] * q, r[1] * q)}</small>`;
       });
       const extra = $$("input.extra", priceForm).reduce((s, i) => s + num(i.value), 0);
       $("#subTotal").innerHTML = pending ? NA : money(sub);
       $("#grandTotal").innerHTML = pending ? NA : money(sub + extra);
+      const est = $("#estRow"); if (est) { est.hidden = !(pending && estOk); $("#estTotal").textContent = range(lo + extra, hi + extra); }
       const note = $("#qtyNote"); if (note) note.hidden = !pending;
     };
     priceForm.addEventListener("input", calc); calc();
